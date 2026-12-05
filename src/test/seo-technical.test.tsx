@@ -84,7 +84,7 @@ describe("Technical SEO — exhaustive registry checks", () => {
       head.meta.filter((m) => m.name).map((m) => [m.name, m.content]),
     );
     expect(byProperty.get("og:image")).toBe(`${PRODUCTION_ORIGIN}/og-image.jpg`);
-    expect(byProperty.get("og:site_name")).toBe("IJM");
+    expect(byProperty.get("og:site_name")).toBe("IJM Tools");
     expect(byName.get("twitter:image")).toBe(`${PRODUCTION_ORIGIN}/og-image.jpg`);
     expect(byProperty.get("og:image:width")).toBe("1200");
     expect(byProperty.get("og:image:height")).toBe("630");
@@ -107,6 +107,23 @@ describe("Technical SEO — exhaustive registry checks", () => {
     } } }).options.head();
     const description = head.meta.find((m) => m.name === "description")?.content as string;
     expect(description.length).toBeLessThanOrEqual(160);
+  });
+
+  it("the homepage title and WebSite schema name the site IJM Tools", () => {
+    const head = (HomeRoute as unknown as { options: { head: () => {
+      meta: Record<string, string>[];
+      scripts?: { type?: string; children?: string }[];
+    } } }).options.head();
+    const title = (
+      head.meta.find((m) => typeof m.title === "string") as { title: string }
+    ).title;
+    expect(title).toContain("IJM Tools");
+    expect(title.length).toBeLessThanOrEqual(80);
+    const schema = JSON.parse(head.scripts?.[0]?.children ?? "{}");
+    expect(schema["@type"]).toBe("WebSite");
+    expect(schema.name).toBe("IJM Tools");
+    expect(schema.alternateName).toBe("IJM");
+    expect(schema.url).toBe(`${PRODUCTION_ORIGIN}/`);
   });
 
   it("category descriptions fit in 160 characters", () => {

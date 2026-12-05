@@ -35,9 +35,17 @@ import {
   type Tool,
 } from "@/lib/tools";
 
-const TITLE = "IJM — Get More Done in Less Time";
+const TITLE = "IJM Tools — Free Online Tools | Get More Done in Less Time";
 const DESC =
   "549 free online tools for PDFs, images, data, invoices, study & STEM, and coding. Private, no account, no uploads — everything runs in your browser.";
+
+const WEBSITE_SCHEMA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "IJM Tools",
+  alternateName: "IJM",
+  url: buildCanonicalUrl("/"),
+}).replace(/</g, "\\u003c");
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -49,6 +57,12 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: buildCanonicalUrl("/") },
     ],
     links: [{ rel: "canonical", href: buildCanonicalUrl("/") }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: WEBSITE_SCHEMA,
+      },
+    ],
   }),
   component: Index,
 });
@@ -76,6 +90,9 @@ function Index() {
     <div className="min-h-screen bg-background">
       <section className="mx-auto max-w-5xl px-4 pt-8 text-center sm:px-6 md:pt-16">
         <h1 className="text-[clamp(2.25rem,6.5vw,5.5rem)] font-bold leading-[1.08] tracking-tighter md:leading-[1.05]">
+          <span className="mb-4 block text-[clamp(0.95rem,2.2vw,1.4rem)] font-bold tracking-tight text-foreground/70">
+            IJM Tools — {totalCount} Free Online Tools
+          </span>
           Get{" "}
           <span className="relative inline-block -rotate-2 rounded-[1.2rem] bg-primary px-3 py-0.5 text-primary-foreground sm:rounded-[1.4rem] md:rounded-[2rem] md:px-6">
             More Done

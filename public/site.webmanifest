@@ -1,6 +1,6 @@
 {
-  "name": "IJM — All-in-One Utility Dock",
-  "short_name": "IJM",
+  "name": "IJM Tools",
+  "short_name": "IJM Tools",
   "description": "Privacy-first browser utility dock for PDFs, images, data, developers, business, and students.",
   "start_url": "/",
   "display": "standalone",
