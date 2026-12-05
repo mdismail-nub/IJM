@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/react";
 
 import { SiteHeader, SiteFooter } from "../components/site-chrome";
+import { buildCanonicalUrl } from "../lib/site-url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -81,8 +82,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#141418" },
+      {
+        name: "description",
+        content:
+          "549 free browser tools for files, data, business, students, and developers. Every tool runs locally in your browser with no file uploads and no account.",
+      },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "IJM" },
+      { property: "og:image", content: buildCanonicalUrl("/og-image.jpg") },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content: "IJM — Get More Done in Less Time. Free browser tools for files, data, business, students, and developers.",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: buildCanonicalUrl("/og-image.jpg") },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

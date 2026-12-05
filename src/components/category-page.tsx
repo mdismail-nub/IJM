@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Lock, ShieldCheck, Star, Zap } from "lucide-r
 import { useEffect, useState } from "react";
 import { getFavoriteToolSlugs, toggleFavoriteTool } from "@/lib/file-utils";
 import { buildCanonicalUrl } from "@/lib/site-url";
+import { trimAtWordBoundary } from "@/lib/tool-seo";
 import { categories, getSubcategoriesForCategory, type Category } from "@/lib/tools";
 
 const toneHero: Record<Category["tone"], string> = {
@@ -209,7 +210,9 @@ export function CategoryPage({ cat }: { cat: Category }) {
 
 export const categoryHead = (cat: Category) => {
   const title = `${cat.title} — IJM`;
-  const description = `${cat.tagline} ${cat.intro}`;
+  // Tagline + intro ran 219-228 chars; search snippets truncate past ~160,
+  // so trim at a word boundary the same way tool descriptions are trimmed.
+  const description = trimAtWordBoundary(`${cat.tagline} ${cat.intro}`, 160);
   const canonical = buildCanonicalUrl(`/${cat.slug}`);
   return {
     meta: [

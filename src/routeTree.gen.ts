@@ -16,7 +16,9 @@ import { Route as DataToolsRouteImport } from './routes/data-tools'
 import { Route as DeveloperToolsRouteImport } from './routes/developer-tools'
 import { Route as FileToolsRouteImport } from './routes/file-tools'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StudentToolsRouteImport } from './routes/student-tools'
+import { Route as WorkflowsRouteImport } from './routes/workflows'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as ToolsToolSlugRouteImport } from './routes/tools.$toolSlug'
 
@@ -55,9 +57,19 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentToolsRoute = StudentToolsRouteImport.update({
   id: '/student-tools',
   path: '/student-tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkflowsRoute = WorkflowsRouteImport.update({
+  id: '/workflows',
+  path: '/workflows',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsIndexRoute = ToolsIndexRouteImport.update({
@@ -79,7 +91,9 @@ export interface FileRoutesByFullPath {
   '/developer-tools': typeof DeveloperToolsRoute
   '/file-tools': typeof FileToolsRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/student-tools': typeof StudentToolsRoute
+  '/workflows': typeof WorkflowsRoute
   '/tools/$toolSlug': typeof ToolsToolSlugRoute
   '/tools/': typeof ToolsIndexRoute
 }
@@ -91,7 +105,9 @@ export interface FileRoutesByTo {
   '/developer-tools': typeof DeveloperToolsRoute
   '/file-tools': typeof FileToolsRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/student-tools': typeof StudentToolsRoute
+  '/workflows': typeof WorkflowsRoute
   '/tools/$toolSlug': typeof ToolsToolSlugRoute
   '/tools': typeof ToolsIndexRoute
 }
@@ -104,7 +120,9 @@ export interface FileRoutesById {
   '/developer-tools': typeof DeveloperToolsRoute
   '/file-tools': typeof FileToolsRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/student-tools': typeof StudentToolsRoute
+  '/workflows': typeof WorkflowsRoute
   '/tools/$toolSlug': typeof ToolsToolSlugRoute
   '/tools/': typeof ToolsIndexRoute
 }
@@ -118,7 +136,9 @@ export interface FileRouteTypes {
     | '/developer-tools'
     | '/file-tools'
     | '/privacy'
+    | '/sitemap.xml'
     | '/student-tools'
+    | '/workflows'
     | '/tools/$toolSlug'
     | '/tools/'
   fileRoutesByTo: FileRoutesByTo
@@ -130,7 +150,9 @@ export interface FileRouteTypes {
     | '/developer-tools'
     | '/file-tools'
     | '/privacy'
+    | '/sitemap.xml'
     | '/student-tools'
+    | '/workflows'
     | '/tools/$toolSlug'
     | '/tools'
   id:
@@ -142,7 +164,9 @@ export interface FileRouteTypes {
     | '/developer-tools'
     | '/file-tools'
     | '/privacy'
+    | '/sitemap.xml'
     | '/student-tools'
+    | '/workflows'
     | '/tools/$toolSlug'
     | '/tools/'
   fileRoutesById: FileRoutesById
@@ -155,7 +179,9 @@ export interface RootRouteChildren {
   DeveloperToolsRoute: typeof DeveloperToolsRoute
   FileToolsRoute: typeof FileToolsRoute
   PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StudentToolsRoute: typeof StudentToolsRoute
+  WorkflowsRoute: typeof WorkflowsRoute
   ToolsToolSlugRoute: typeof ToolsToolSlugRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
 }
@@ -211,11 +237,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student-tools': {
       id: '/student-tools'
       path: '/student-tools'
       fullPath: '/student-tools'
       preLoaderRoute: typeof StudentToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workflows': {
+      id: '/workflows'
+      path: '/workflows'
+      fullPath: '/workflows'
+      preLoaderRoute: typeof WorkflowsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/': {
@@ -243,7 +283,9 @@ const rootRouteChildren: RootRouteChildren = {
   DeveloperToolsRoute: DeveloperToolsRoute,
   FileToolsRoute: FileToolsRoute,
   PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   StudentToolsRoute: StudentToolsRoute,
+  WorkflowsRoute: WorkflowsRoute,
   ToolsToolSlugRoute: ToolsToolSlugRoute,
   ToolsIndexRoute: ToolsIndexRoute,
 }

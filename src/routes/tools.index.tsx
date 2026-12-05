@@ -356,6 +356,57 @@ function AllToolsPage() {
           </div>
         )}
       </section>
+
+      {/* A-Z directory: every tool linked in the server-rendered HTML, so the
+          full catalogue is crawlable from this page even though the card grid
+          above is paginated to 48 per page. Shown only with no filters active. */}
+      {query === "" &&
+        selectedCategory === "all" &&
+        selectedCapability === "all" &&
+        !favoritesOnly && <AllToolsAzIndex />}
     </main>
+  );
+}
+
+function AllToolsAzIndex() {
+  const sorted = [...getImplementedTools()].sort((a, b) => a.name.localeCompare(b.name));
+  const groups = new Map<string, typeof sorted>();
+  for (const tool of sorted) {
+    const letter = tool.name.charAt(0).toUpperCase();
+    const list = groups.get(letter) ?? [];
+    list.push(tool);
+    groups.set(letter, list);
+  }
+
+  return (
+    <section aria-label="All tools A to Z" className="mt-16 sm:mt-20">
+      <h2 className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold tracking-tight">
+        All tools A–Z
+      </h2>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+        Every {sorted.length} IJM tool, listed alphabetically. Each one runs locally in your
+        browser with no file uploads.
+      </p>
+      <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {[...groups.entries()].map(([letter, tools]) => (
+          <div key={letter}>
+            <h3 className="text-lg font-bold tracking-tight">{letter}</h3>
+            <ul className="mt-3 space-y-2">
+              {tools.map((t) => (
+                <li key={t.slug}>
+                  <Link
+                    to="/tools/$toolSlug"
+                    params={{ toolSlug: t.slug }}
+                    className="text-sm text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+                  >
+                    {t.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

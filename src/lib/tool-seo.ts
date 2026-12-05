@@ -16,7 +16,7 @@ const SCHEMA_CATEGORY_MAP: Record<CategorySlug, string> = {
   "student-tools": "EducationalApplication",
 };
 
-function trimAtWordBoundary(text: string, maxLength: number): string {
+export function trimAtWordBoundary(text: string, maxLength: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= maxLength) return clean;
   const slice = clean.slice(0, maxLength - 1);
@@ -51,6 +51,9 @@ export function buildToolSeoHead(toolSlug: string) {
   const canonicalUrl = buildCanonicalUrl(`/tools/${toolSlug}`);
 
   if (!tool) {
+    // Unknown slugs are real 404s (the route loader throws notFound), so this
+    // head intentionally carries no self-canonical and no og:url: an error
+    // page must not claim the bad URL as its own canonical address.
     const title = "Tool Not Found | IJM";
     const description = `Browse ${totalCount} browser-first online tools for files, text, data, business, students, and developers.`;
     return {
@@ -61,12 +64,11 @@ export function buildToolSeoHead(toolSlug: string) {
         { property: "og:title", content: title },
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
-        { property: "og:url", content: canonicalUrl },
-        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:card", content: "summary" },
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: description },
       ],
-      links: [{ rel: "canonical", href: canonicalUrl }],
+      links: [],
     };
   }
 
