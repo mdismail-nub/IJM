@@ -56,4 +56,4 @@ npm run build
 
 - **Zero Server File Uploads**: All PDF, image, CSV, WAV, invoice, crypto, and STEM calculations run strictly inside browser memory.
 - **Optional Local Storage**: Recent tools, starred favorites, and tool preferences persist locally in `window.localStorage` with one-click reset controls.
-- **Configurable Canonical URLs & Dynamic Sitemap**: `src/lib/site-url.ts` reads `VITE_SITE_URL` / `APP_URL` cleanly and powers `/sitemap.xml`.
+- **Configurable Canonical URLs & Dynamic Sitemap**: `src/lib/site-url.ts` reads `VITE_SITE_URL` / `APP_URL` when set, otherwise defaults to the production origin `https://ijmtools.vercel.app`, and powers `/sitemap.xml`.
