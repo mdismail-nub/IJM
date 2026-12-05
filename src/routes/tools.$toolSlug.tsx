@@ -1,59 +1,146 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Compass } from "lucide-react";
-
+import { lazy, Suspense } from "react";
 import { ToolShell } from "@/components/tool-shell";
-import { BusinessToolWorkspace } from "@/components/tools/business-tools-workspace";
-import { DataToolWorkspace } from "@/components/tools/data-tools-workspace";
-import { DeveloperToolWorkspace } from "@/components/tools/developer-tools-workspace";
-import { FileToolWorkspace } from "@/components/tools/file-tools-workspace";
-import {
-  isRelease1ToolSlug,
-  Release1ToolWorkspace,
-} from "@/components/tools/release1-tools-workspace";
-import {
-  isRelease2ToolSlug,
-  Release2ToolWorkspace,
-} from "@/components/tools/release2-tools-workspace";
-import {
-  isRelease3ToolSlug,
-  Release3ToolWorkspace,
-} from "@/components/tools/release3-tools-workspace";
-import { StudentToolWorkspace } from "@/components/tools/student-tools-workspace";
-import { getAllTools, getToolBySlug } from "@/lib/tools";
+import { getToolGuide } from "@/lib/guides";
+import { buildToolSeoHead } from "@/lib/tool-seo";
+import { getImplementedTools, getToolBySlug, type Tool } from "@/lib/tools";
+
+const FileToolWorkspace = lazy(() =>
+  import("@/components/tools/file-tools-workspace").then((m) => ({
+    default: m.FileToolWorkspace,
+  })),
+);
+const DataToolWorkspace = lazy(() =>
+  import("@/components/tools/data-tools-workspace").then((m) => ({
+    default: m.DataToolWorkspace,
+  })),
+);
+const BusinessToolWorkspace = lazy(() =>
+  import("@/components/tools/business-tools-workspace").then((m) => ({
+    default: m.BusinessToolWorkspace,
+  })),
+);
+const DeveloperToolWorkspace = lazy(() =>
+  import("@/components/tools/developer-tools-workspace").then((m) => ({
+    default: m.DeveloperToolWorkspace,
+  })),
+);
+const StudentToolWorkspace = lazy(() =>
+  import("@/components/tools/student-tools-workspace").then((m) => ({
+    default: m.StudentToolWorkspace,
+  })),
+);
+const Release1ToolWorkspace = lazy(() =>
+  import("@/components/tools/release1-tools-workspace").then((m) => ({
+    default: m.Release1ToolWorkspace,
+  })),
+);
+const Release2ToolWorkspace = lazy(() =>
+  import("@/components/tools/release2-tools-workspace").then((m) => ({
+    default: m.Release2ToolWorkspace,
+  })),
+);
+const Release3ToolWorkspace = lazy(() =>
+  import("@/components/tools/release3-tools-workspace").then((m) => ({
+    default: m.Release3ToolWorkspace,
+  })),
+);
+const BoldTextWorkspace = lazy(() =>
+  import("@/components/tools/bold-text-workspace").then((m) => ({
+    default: m.BoldTextWorkspace,
+  })),
+);
+const TextExtraWorkspace = lazy(() =>
+  import("@/components/tools/family-workspaces/text-extra-workspace").then((m) => ({
+    default: m.TextExtraWorkspace,
+  })),
+);
+const DataExtraWorkspace = lazy(() =>
+  import("@/components/tools/family-workspaces/data-extra-workspace").then((m) => ({
+    default: m.DataExtraWorkspace,
+  })),
+);
+const FileExtraWorkspace = lazy(() =>
+  import("@/components/tools/family-workspaces/file-extra-workspace").then((m) => ({
+    default: m.FileExtraWorkspace,
+  })),
+);
+const BusinessExtraWorkspace = lazy(() =>
+  import("@/components/tools/family-workspaces/business-extra-workspace").then((m) => ({
+    default: m.BusinessExtraWorkspace,
+  })),
+);
+const DevExtraWorkspace = lazy(() =>
+  import("@/components/tools/family-workspaces/dev-extra-workspace").then((m) => ({
+    default: m.DevExtraWorkspace,
+  })),
+);
+const StudentExtraWorkspace = lazy(() =>
+  import("@/components/tools/family-workspaces/student-extra-workspace").then((m) => ({
+    default: m.StudentExtraWorkspace,
+  })),
+);
+
+function WorkspaceLoader() {
+  return (
+    <div className="rounded-2xl border bg-muted/30 p-8 text-center text-sm text-muted-foreground">
+      Loading tool workspace...
+    </div>
+  );
+}
+
+function renderToolWorkspace(tool: Tool) {
+  switch (tool.family) {
+    case "bold-text":
+      return <BoldTextWorkspace />;
+    case "release-1":
+      return <Release1ToolWorkspace toolSlug={tool.slug} />;
+    case "release-2":
+      return <Release2ToolWorkspace toolSlug={tool.slug} />;
+    case "release-3":
+      return <Release3ToolWorkspace toolSlug={tool.slug} />;
+    case "text-extra":
+    case "unit-extra":
+      return <TextExtraWorkspace toolSlug={tool.slug} />;
+    case "data-extra":
+      return <DataExtraWorkspace toolSlug={tool.slug} />;
+    case "file-extra":
+    case "image-audio-extra":
+      return <FileExtraWorkspace toolSlug={tool.slug} />;
+    case "business-extra":
+      return <BusinessExtraWorkspace toolSlug={tool.slug} />;
+    case "dev-extra":
+      return <DevExtraWorkspace toolSlug={tool.slug} />;
+    case "student-extra":
+      return <StudentExtraWorkspace toolSlug={tool.slug} />;
+    case "core-file":
+      return <FileToolWorkspace toolSlug={tool.slug} />;
+    case "core-data":
+      return <DataToolWorkspace toolSlug={tool.slug} />;
+    case "core-business":
+      return <BusinessToolWorkspace toolSlug={tool.slug} />;
+    case "core-dev":
+      return <DeveloperToolWorkspace toolSlug={tool.slug} />;
+    case "core-student":
+    default:
+      return <StudentToolWorkspace />;
+  }
+}
 
 export const Route = createFileRoute("/tools/$toolSlug")({
-  head: ({ params }) => {
-    const tool = getToolBySlug(params.toolSlug);
-    const title = tool
-      ? `${tool.name} — Free Online ${tool.subcategory ?? "Utility"} | IJM`
-      : "Tool Not Found — IJM";
-    const description = tool
-      ? `${tool.desc} Runs 100% in your browser with private local processing.`
-      : "Browse 80+ browser-first online tools for files, text, data, business, students, and developers.";
-    const canonicalUrl = `https://ijm.app/tools/${params.toolSlug}`;
-
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { property: "og:url", content: canonicalUrl },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: title },
-        { name: "twitter:description", content: description },
-      ],
-      links: [{ rel: "canonical", href: canonicalUrl }],
-    };
-  },
+  loader: ({ params }) => ({
+    guide: getToolGuide(params.toolSlug) ?? null,
+  }),
+  head: ({ params }) => buildToolSeoHead(params.toolSlug),
   component: ToolDetailRoutePage,
 });
 
 function ToolDetailRoutePage() {
   const { toolSlug } = Route.useParams();
+  const loaderData = Route.useLoaderData();
   const tool = getToolBySlug(toolSlug);
-  const totalTools = getAllTools().length;
+  const totalTools = getImplementedTools().length;
 
   if (!tool) {
     return (
@@ -72,14 +159,14 @@ function ToolDetailRoutePage() {
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/tools"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Compass className="h-4 w-4" />
               Browse all tools
             </Link>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-full border bg-background px-5 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
+              className="inline-flex items-center gap-2 rounded-full border bg-background px-5 py-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to home
@@ -90,25 +177,11 @@ function ToolDetailRoutePage() {
     );
   }
 
+  const guide = loaderData?.guide ?? getToolGuide(tool.slug) ?? null;
+
   return (
-    <ToolShell tool={tool}>
-      {isRelease1ToolSlug(tool.slug) ? (
-        <Release1ToolWorkspace toolSlug={tool.slug} />
-      ) : isRelease2ToolSlug(tool.slug) ? (
-        <Release2ToolWorkspace toolSlug={tool.slug} />
-      ) : isRelease3ToolSlug(tool.slug) ? (
-        <Release3ToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "developer-tools" ? (
-        <DeveloperToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "file-tools" ? (
-        <FileToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "data-tools" ? (
-        <DataToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "business-tools" ? (
-        <BusinessToolWorkspace toolSlug={tool.slug} />
-      ) : (
-        <StudentToolWorkspace />
-      )}
+    <ToolShell tool={tool} guide={guide}>
+      <Suspense fallback={<WorkspaceLoader />}>{renderToolWorkspace(tool)}</Suspense>
     </ToolShell>
   );
 }

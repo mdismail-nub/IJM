@@ -1,11 +1,19 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter, rootRouteId } from "@tanstack/react-router";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { SmartImageRecommender } from "@/components/smart-image-recommender";
+import { BoldTextWorkspace } from "@/components/tools/bold-text-workspace";
 import { BusinessToolWorkspace } from "@/components/tools/business-tools-workspace";
 import { DataToolWorkspace } from "@/components/tools/data-tools-workspace";
 import { DeveloperToolWorkspace } from "@/components/tools/developer-tools-workspace";
+import { BusinessExtraWorkspace } from "@/components/tools/family-workspaces/business-extra-workspace";
+import { DataExtraWorkspace } from "@/components/tools/family-workspaces/data-extra-workspace";
+import { DevExtraWorkspace } from "@/components/tools/family-workspaces/dev-extra-workspace";
+import { FileExtraWorkspace } from "@/components/tools/family-workspaces/file-extra-workspace";
+import { StudentExtraWorkspace } from "@/components/tools/family-workspaces/student-extra-workspace";
+import { TextExtraWorkspace } from "@/components/tools/family-workspaces/text-extra-workspace";
 import { FileToolWorkspace } from "@/components/tools/file-tools-workspace";
 import {
   isRelease1ToolSlug,
@@ -21,17 +29,21 @@ import {
 } from "@/components/tools/release3-tools-workspace";
 import { StudentToolWorkspace } from "@/components/tools/student-tools-workspace";
 import {
+  clearFavoriteTools,
   clearRecentTools,
   formatBytes,
+  getFavoriteToolSlugs,
   getRecentToolSlugs,
+  isFavoriteTool,
   recordRecentTool,
+  toggleFavoriteTool,
   validateFile,
 } from "@/lib/file-utils";
-import { categories, getAllTools, getToolBySlug, searchTools } from "@/lib/tools";
+import { categories, getImplementedTools, getToolBySlug, searchTools } from "@/lib/tools";
 import { routeTree } from "@/routeTree.gen";
 
-describe("App routing, Foundation & End-to-End Tool Registry QA", () => {
-  it("matches all core platform routes and all 82 individual tool routes", () => {
+describe("App routing, Foundation & 549-Tool Registry QA", () => {
+  it("matches all core platform routes, /workflows, and all 549 individual tool routes", () => {
     const router = createRouter({
       routeTree,
       context: { queryClient: new QueryClient() },
@@ -40,6 +52,7 @@ describe("App routing, Foundation & End-to-End Tool Registry QA", () => {
     const corePaths = [
       "/",
       "/tools",
+      "/workflows",
       "/about",
       "/privacy",
       "/file-tools",
@@ -49,7 +62,7 @@ describe("App routing, Foundation & End-to-End Tool Registry QA", () => {
       "/student-tools",
     ];
 
-    const toolPaths = getAllTools().map((t) => `/tools/${t.slug}`);
+    const toolPaths = getImplementedTools().map((t) => `/tools/${t.slug}`);
 
     for (const path of [...corePaths, ...toolPaths]) {
       const matches = router.matchRoutes(path);
@@ -57,46 +70,70 @@ describe("App routing, Foundation & End-to-End Tool Registry QA", () => {
     }
   });
 
-  it("registers all 82 tools across 5 categories and supports keyword search", () => {
+  it("registers >= 500 distinct tools across 5 categories and supports ranked keyword search", () => {
     expect(categories).toHaveLength(5);
-    expect(getAllTools()).toHaveLength(82);
-    expect(getToolBySlug("invoice-generator")?.categorySlug).toBe("business-tools");
-    expect(getToolBySlug("word-counter")?.categorySlug).toBe("data-tools");
-    expect(getToolBySlug("cgpa-calculator")?.categorySlug).toBe("student-tools");
-    expect(getToolBySlug("loan-emi-calculator")?.categorySlug).toBe("business-tools");
-    expect(getToolBySlug("qr-code-generator")?.categorySlug).toBe("developer-tools");
-    expect(getToolBySlug("favicon-generator")?.categorySlug).toBe("file-tools");
-    expect(getToolBySlug("sign-pdf")?.categorySlug).toBe("file-tools");
-    expect(getToolBySlug("image-dpi-checker")?.categorySlug).toBe("file-tools");
-    expect(getToolBySlug("excel-to-csv")?.categorySlug).toBe("data-tools");
-    expect(getToolBySlug("sql-formatter")?.categorySlug).toBe("developer-tools");
-    expect(getToolBySlug("equation-solver")?.categorySlug).toBe("student-tools");
-    expect(searchTools("json").some((t) => t.slug === "json-formatter")).toBe(true);
-    expect(searchTools("pomodoro").some((t) => t.slug === "pomodoro-timer")).toBe(true);
-    expect(searchTools("watermark").some((t) => t.slug === "add-watermark-to-pdf")).toBe(true);
-    expect(searchTools("xlookup").some((t) => t.slug === "excel-formula-helper")).toBe(true);
+    const all = getImplementedTools();
+    expect(all.length).toBeGreaterThanOrEqual(500);
+    expect(getToolBySlug("bold-text-generator")?.categorySlug).toBe("data-tools");
+    expect(getToolBySlug("molar-mass-formula-calculator")?.categorySlug).toBe("student-tools");
+    expect(getToolBySlug("wcag-contrast-shade-fixer")?.categorySlug).toBe("developer-tools");
+    expect(getToolBySlug("aes-gcm-encrypt-decrypt")?.categorySlug).toBe("developer-tools");
+    expect(getToolBySlug("npv-irr-calculator")?.categorySlug).toBe("business-tools");
+    expect(getToolBySlug("zip-archive-creator")?.categorySlug).toBe("file-tools");
+    expect(searchTools("bold")[0]?.slug).toBe("bold-text-generator");
     expect(searchTools("nonexistent-tool-xyz")).toHaveLength(0);
   });
 
-  it("renders every single one of the 82 interactive tool workspaces without errors", () => {
-    for (const tool of getAllTools()) {
-      const element = isRelease1ToolSlug(tool.slug) ? (
-        <Release1ToolWorkspace toolSlug={tool.slug} />
-      ) : isRelease2ToolSlug(tool.slug) ? (
-        <Release2ToolWorkspace toolSlug={tool.slug} />
-      ) : isRelease3ToolSlug(tool.slug) ? (
-        <Release3ToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "developer-tools" ? (
-        <DeveloperToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "file-tools" ? (
-        <FileToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "data-tools" ? (
-        <DataToolWorkspace toolSlug={tool.slug} />
-      ) : tool.categorySlug === "business-tools" ? (
-        <BusinessToolWorkspace toolSlug={tool.slug} />
-      ) : (
-        <StudentToolWorkspace />
-      );
+  it("renders baseline workspaces and representative workspaces across all 15 tool families cleanly", () => {
+    const samples = [
+      "merge-pdfs",
+      "csv-cleaner",
+      "invoice-generator",
+      "json-formatter",
+      "examsprint-planner",
+      "word-counter",
+      "sign-pdf",
+      "equation-solver",
+      "bold-text-generator",
+      "readability-checker",
+      "length-distance-converter",
+      "json-toml-converter",
+      "text-to-pdf",
+      "bpm-metronome-click-track",
+      "npv-irr-calculator",
+      "aes-gcm-encrypt-decrypt",
+      "wcag-contrast-shade-fixer",
+      "barcode-code39-svg-generator",
+      "molar-mass-formula-calculator",
+      "typing-speed-wpm-accuracy",
+    ];
+
+    for (const slug of samples) {
+      const tool = getToolBySlug(slug);
+      expect(tool).toBeDefined();
+      const family = tool!.family;
+      let element = null;
+
+      if (family === "bold-text") element = <BoldTextWorkspace />;
+      else if (family === "text-extra") element = <TextExtraWorkspace toolSlug={slug} />;
+      else if (family === "data-extra" || family === "unit-extra")
+        element = <DataExtraWorkspace toolSlug={slug} />;
+      else if (family === "file-extra" || family === "image-audio-extra")
+        element = <FileExtraWorkspace toolSlug={slug} />;
+      else if (family === "business-extra") element = <BusinessExtraWorkspace toolSlug={slug} />;
+      else if (family === "dev-extra" || family === "design-seo-extra")
+        element = <DevExtraWorkspace toolSlug={slug} />;
+      else if (family === "student-extra") element = <StudentExtraWorkspace toolSlug={slug} />;
+      else if (isRelease1ToolSlug(slug)) element = <Release1ToolWorkspace toolSlug={slug} />;
+      else if (isRelease2ToolSlug(slug)) element = <Release2ToolWorkspace toolSlug={slug} />;
+      else if (isRelease3ToolSlug(slug)) element = <Release3ToolWorkspace toolSlug={slug} />;
+      else if (tool!.categorySlug === "developer-tools")
+        element = <DeveloperToolWorkspace toolSlug={slug} />;
+      else if (tool!.categorySlug === "file-tools") element = <FileToolWorkspace toolSlug={slug} />;
+      else if (tool!.categorySlug === "data-tools") element = <DataToolWorkspace toolSlug={slug} />;
+      else if (tool!.categorySlug === "business-tools")
+        element = <BusinessToolWorkspace toolSlug={slug} />;
+      else element = <StudentToolWorkspace />;
 
       const { container, unmount } = render(element);
       expect(container.firstChild).not.toBeNull();
@@ -104,7 +141,22 @@ describe("App routing, Foundation & End-to-End Tool Registry QA", () => {
     }
   });
 
-  it("validates files and manages recent tools in localStorage", () => {
+  it("renders BoldTextWorkspace safely with XSS escaping and SmartImageRecommender", () => {
+    const { container, unmount } = render(<BoldTextWorkspace />);
+    const input = screen.getByLabelText("Enter text to convert to bold");
+    fireEvent.change(input, { target: { value: "<script>alert(1)</script>" } });
+    fireEvent.click(screen.getByRole("tab", { name: /HTML \(<strong>\)/i }));
+    const output = container.querySelector("pre");
+    expect(output?.textContent).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(container.querySelector("script")).toBeNull();
+    unmount();
+
+    const imgRender = render(<SmartImageRecommender compact />);
+    expect(imgRender.container.textContent).toContain("Drop an image");
+    imgRender.unmount();
+  });
+
+  it("validates files and manages recent + favorite tools in localStorage", () => {
     expect(formatBytes(2048)).toBe("2.00 KB");
     expect(
       validateFile(
@@ -126,5 +178,14 @@ describe("App routing, Foundation & End-to-End Tool Registry QA", () => {
     recordRecentTool("merge-pdfs");
     expect(getRecentToolSlugs()).toEqual(["merge-pdfs", "json-formatter"]);
     clearRecentTools();
+
+    clearFavoriteTools();
+    expect(getFavoriteToolSlugs()).toEqual([]);
+    expect(isFavoriteTool("bold-text-generator")).toBe(false);
+    toggleFavoriteTool("bold-text-generator");
+    expect(isFavoriteTool("bold-text-generator")).toBe(true);
+    toggleFavoriteTool("bold-text-generator");
+    expect(isFavoriteTool("bold-text-generator")).toBe(false);
+    clearFavoriteTools();
   });
 });

@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Lock, ShieldCheck, Zap } from "lucide-react";
-import { categories, type Category } from "@/lib/tools";
+import { ArrowRight, ArrowUpRight, Lock, ShieldCheck, Star, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { getFavoriteToolSlugs, toggleFavoriteTool } from "@/lib/file-utils";
+import { buildCanonicalUrl } from "@/lib/site-url";
+import { categories, getSubcategoriesForCategory, type Category } from "@/lib/tools";
 
 const toneHero: Record<Category["tone"], string> = {
   primary: "bg-primary text-primary-foreground",
@@ -13,6 +16,20 @@ const toneHero: Record<Category["tone"], string> = {
 export function CategoryPage({ cat }: { cat: Category }) {
   const others = categories.filter((c) => c.slug !== cat.slug);
   const CatIcon = cat.icon;
+  const subcategories = getSubcategoriesForCategory(cat.slug);
+  const [selectedSub, setSelectedSub] = useState<string>("all");
+  const [favoriteSlugs, setFavoriteSlugs] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSelectedSub("all");
+    setFavoriteSlugs(getFavoriteToolSlugs());
+  }, [cat.slug]);
+
+  const visibleTools =
+    selectedSub === "all"
+      ? cat.tools
+      : cat.tools.filter((t) => (t.subcategory || cat.label) === selectedSub);
+
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 md:px-10">
       <nav
@@ -61,41 +78,101 @@ export function CategoryPage({ cat }: { cat: Category }) {
         </div>
       </section>
 
-      <section className="mt-12 sm:mt-14">
+      <section className="mt-10 sm:mt-14">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="text-[clamp(1.5rem,3.5vw,2.25rem)] font-bold tracking-tight">
-            {cat.tools.length} {cat.tools.length === 1 ? "tool" : "tools"}
+            {visibleTools.length} {visibleTools.length === 1 ? "tool" : "tools"}
+            {selectedSub !== "all" ? ` in ${selectedSub}` : ""}
           </h2>
-          <p className="hidden text-muted-foreground md:block">Pick a tool to get started</p>
+          <p className="hidden text-muted-foreground md:block">
+            Filter by specialty or pick a tool
+          </p>
         </div>
+
+        {subcategories.length > 1 && (
+          <div
+            role="group"
+            aria-label="Filter by subcategory"
+            className="mt-5 flex flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedSub("all")}
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                selectedSub === "all"
+                  ? "border-ink bg-ink text-ink-foreground"
+                  : "bg-card text-foreground hover:bg-muted"
+              }`}
+            >
+              All ({cat.tools.length})
+            </button>
+            {subcategories.map((sub) => (
+              <button
+                key={sub.name}
+                type="button"
+                onClick={() => setSelectedSub(sub.name)}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                  selectedSub === sub.name
+                    ? "border-ink bg-ink text-ink-foreground"
+                    : "bg-card text-foreground hover:bg-muted"
+                }`}
+              >
+                {sub.name} ({sub.count})
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {cat.tools.map((t) => {
+          {visibleTools.map((t) => {
             const ToolIcon = t.icon;
+            const isFav = favoriteSlugs.includes(t.slug);
             return (
-              <Link
+              <div
                 key={t.slug}
-                to="/tools/$toolSlug"
-                params={{ toolSlug: t.slug }}
                 className="group relative flex h-full min-h-48 min-w-0 flex-col rounded-3xl border bg-card p-5 transition hover:-translate-y-1 hover:shadow-card sm:p-6"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-muted transition group-hover:bg-primary">
-                    <ToolIcon className="h-5 w-5" aria-hidden />
-                  </span>
-                  {t.tag && (
-                    <span className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                      {t.tag}
+                <button
+                  type="button"
+                  aria-label={isFav ? `Remove ${t.name} from favorites` : `Favorite ${t.name}`}
+                  aria-pressed={isFav}
+                  onClick={() => {
+                    const res = toggleFavoriteTool(t.slug);
+                    setFavoriteSlugs(res.favorites);
+                  }}
+                  className={`absolute right-4 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                    isFav
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-transparent bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <Star className={`h-4 w-4 ${isFav ? "fill-current" : ""}`} aria-hidden />
+                </button>
+
+                <Link
+                  to="/tools/$toolSlug"
+                  params={{ toolSlug: t.slug }}
+                  className="flex h-full min-w-0 flex-col pr-2"
+                >
+                  <div className="flex items-start gap-2 pr-8">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-muted transition group-hover:bg-primary">
+                      <ToolIcon className="h-5 w-5" aria-hidden />
                     </span>
-                  )}
-                </div>
-                <h3 className="mt-4 break-words text-lg font-semibold leading-snug tracking-tight sm:mt-5 sm:text-xl">
-                  {t.name}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
-                <span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-foreground">
-                  Open tool <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
-                </span>
-              </Link>
+                    {t.tag && (
+                      <span className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground">
+                        {t.tag}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-4 break-words text-lg font-semibold leading-snug tracking-tight sm:mt-5 sm:text-xl">
+                    {t.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{t.desc}</p>
+                  <span className="mt-auto flex items-center gap-1 pt-4 text-sm font-semibold text-foreground">
+                    Open tool <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
+                  </span>
+                </Link>
+              </div>
             );
           })}
         </div>
@@ -133,14 +210,15 @@ export function CategoryPage({ cat }: { cat: Category }) {
 export const categoryHead = (cat: Category) => {
   const title = `${cat.title} — IJM`;
   const description = `${cat.tagline} ${cat.intro}`;
+  const canonical = buildCanonicalUrl(`/${cat.slug}`);
   return {
     meta: [
       { title },
       { name: "description", content: description },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
-      { property: "og:url", content: `/${cat.slug}` },
+      { property: "og:url", content: canonical },
     ],
-    links: [{ rel: "canonical", href: `/${cat.slug}` }],
+    links: [{ rel: "canonical", href: canonical }],
   };
 };

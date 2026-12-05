@@ -27,7 +27,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { FileDropzone } from "@/components/file-dropzone";
 import { generateSamplePdfBytes, inspectPdfBytes } from "@/lib/file-tools";
-import { downloadBlob, formatBytes, sanitizeFilename } from "@/lib/file-utils";
+import {
+  downloadBlob,
+  formatBytes,
+  sanitizeFilename,
+  validateDecodedImageDimensions,
+} from "@/lib/file-utils";
 import {
   addPageNumbersToPdfBuffer,
   addWatermarkToPdfBuffer,
@@ -129,6 +134,8 @@ async function createSampleGraphicFile(
       else reject(new Error("Canvas toBlob failed"));
     }, "image/png");
   });
+  canvas.width = 0;
+  canvas.height = 0;
 
   if (injectDpi && injectDpi > 0) {
     const rawBytes = new Uint8Array(await blob.arrayBuffer());
@@ -149,10 +156,18 @@ async function decodeImageFile(file: File): Promise<{
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
+      const width = img.naturalWidth || img.width || 0;
+      const height = img.naturalHeight || img.height || 0;
+      const dimCheck = validateDecodedImageDimensions(width, height, file.name);
+      if (!dimCheck.valid) {
+        URL.revokeObjectURL(url);
+        reject(new Error(dimCheck.error ?? `Unable to validate "${file.name}" dimensions.`));
+        return;
+      }
       resolve({
         img,
-        width: img.naturalWidth || img.width || 600,
-        height: img.naturalHeight || img.height || 400,
+        width,
+        height,
         url,
       });
     };
@@ -277,9 +292,9 @@ function PdfToJpgTool() {
               ? `bold ${Math.round(20 * scalePreset)}px sans-serif`
               : `${Math.round(13 * scalePreset)}px sans-serif`;
           const maxChars = Math.floor((w - 100 * scalePreset) / (7.5 * scalePreset));
-          constclipped = line.length > maxChars ? `${line.slice(0, maxChars)}…` : line;
+          const clipped = line.length > maxChars ? `${line.slice(0, maxChars)}…` : line;
           ctx.fillText(
-            constclipped,
+            clipped,
             Math.round(44 * scalePreset),
             Math.round((115 + idx * 28) * scalePreset),
           );
@@ -295,6 +310,8 @@ function PdfToJpgTool() {
             Math.max(0.1, Math.min(1, quality / 100)),
           );
         });
+        canvas.width = 0;
+        canvas.height = 0;
 
         const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
         const filename = `${stem}-page-${String(page.pageNumber).padStart(2, "0")}.jpg`;
@@ -1972,6 +1989,8 @@ function CompressImagesTool() {
               Math.max(0.05, Math.min(1, quality / 100)),
             );
           });
+          canvas.width = 0;
+          canvas.height = 0;
 
           const ext = outputFormat === "image/webp" ? "webp" : "jpg";
           const stem = file.name.replace(/\.[^.]+$/, "");
@@ -2203,6 +2222,13 @@ function CropImageTool() {
   const activeFile = files[0] ?? null;
 
   useEffect(() => {
+    const url = croppedResult?.previewUrl;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [croppedResult]);
+
+  useEffect(() => {
     let active = true;
     setCroppedResult(null);
     setError(null);
@@ -2304,6 +2330,8 @@ function CropImageTool() {
             0.92,
           );
         });
+        canvas.width = 0;
+        canvas.height = 0;
 
         if (croppedResult?.previewUrl) {
           URL.revokeObjectURL(croppedResult.previewUrl);

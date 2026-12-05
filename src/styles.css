@@ -139,7 +139,7 @@
   --primary: oklch(0.93 0.21 118);
   --primary-foreground: oklch(0.13 0 0);
   --muted: oklch(0.9 0.005 260);
-  --muted-foreground: oklch(0.5 0.01 260);
+  --muted-foreground: oklch(0.44 0.012 260);
   --border: oklch(0.88 0.005 260);
   --ink: oklch(0.18 0.005 260);
   --ink-foreground: oklch(0.98 0 0);
@@ -200,6 +200,11 @@
     letter-spacing: -0.01em;
     line-height: 1.5;
     overflow-wrap: break-word;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
   }
 
   /* Ensure CSS Grid items can shrink below their intrinsic content minimum width */
@@ -307,4 +312,3 @@
     scroll-behavior: auto !important;
   }
 }
-

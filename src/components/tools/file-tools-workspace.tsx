@@ -22,7 +22,12 @@ import {
   type EncodedImageInput,
   type SplitPdfOutputItem,
 } from "@/lib/file-tools";
-import { downloadBlob, formatBytes, sanitizeFilename } from "@/lib/file-utils";
+import {
+  downloadBlob,
+  formatBytes,
+  sanitizeFilename,
+  validateDecodedImageDimensions,
+} from "@/lib/file-utils";
 
 function uint8ToPdfBlob(bytes: Uint8Array): Blob {
   const copy = new Uint8Array(bytes.byteLength);
@@ -62,7 +67,7 @@ async function createSampleCanvasImageFile(
     ctx.font = "22px sans-serif";
     ctx.fillText(`Original Size: ${width} × ${height} px`, 70, 240);
     ctx.fillStyle = "#a1a1aa";
-    ctx.fillText("Processed 100% locally in your browser.", 70, 290);
+    ctx.fillText("Processed locally in your browser.", 70, 290);
   }
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((b) => {
@@ -70,6 +75,8 @@ async function createSampleCanvasImageFile(
       else reject(new Error("Canvas toBlob failed"));
     }, "image/png");
   });
+  canvas.width = 0;
+  canvas.height = 0;
   return new File([blob], filename, { type: "image/png" });
 }
 
@@ -80,12 +87,15 @@ async function decodeImageFileToElement(
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      resolve({
-        img,
-        width: img.naturalWidth || img.width,
-        height: img.naturalHeight || img.height,
-        url,
-      });
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      const check = validateDecodedImageDimensions(width, height, file.name);
+      if (!check.valid) {
+        URL.revokeObjectURL(url);
+        reject(new Error(check.error ?? "Invalid image dimensions."));
+        return;
+      }
+      resolve({ img, width, height, url });
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -910,6 +920,8 @@ function ImageToPdfTool() {
                 else reject(new Error("Failed to encode image as PNG"));
               }, "image/png");
             });
+            canvas.width = 0;
+            canvas.height = 0;
             encodedList.push({
               name: f.name,
               bytes: new Uint8Array(await pngBlob.arrayBuffer()),
@@ -1210,6 +1222,8 @@ function ResizeImagesTool() {
             0.92,
           );
         });
+        canvas.width = 0;
+        canvas.height = 0;
 
         const ext = mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png";
         const base = sanitizeFilename(activeFile.name.replace(/\.[^.]+$/, ""));
@@ -1494,6 +1508,8 @@ function ConvertImagesTool() {
               qParam,
             );
           });
+          canvas.width = 0;
+          canvas.height = 0;
 
           const base = sanitizeFilename(f.name.replace(/\.[^.]+$/, ""));
           results.push({

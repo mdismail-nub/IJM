@@ -1,6 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categories, getAllTools, getCategory, getToolBySlug, searchTools } from "../src/lib/tools";
+import {
+  categories,
+  getAllTools,
+  getCapabilityFilters,
+  getCategory,
+  getFeaturedTools,
+  getImplementedTools,
+  getRelatedTools,
+  getSubcategoriesForCategory,
+  getToolBySlug,
+  searchTools,
+} from "../src/lib/tools";
+import { buildCanonicalUrl, getConfiguredSiteOrigin } from "../src/lib/site-url";
 import {
   formatBytes,
   getFileExtension,
@@ -8,25 +20,33 @@ import {
   validateFile,
 } from "../src/lib/file-utils";
 
-test("tool registry contains all 5 categories and 82 real tools with unique slugs and status tracking", () => {
+test("tool registry contains 5 categories and >= 500 genuinely implemented unique tools", () => {
   assert.equal(categories.length, 5);
   const all = getAllTools();
-  assert.equal(all.length, 82);
+  const active = getImplementedTools();
+  assert.ok(all.length >= 500, `Expected >= 500 tools, found ${all.length}`);
+  assert.equal(active.length, all.length);
 
   const slugs = new Set(all.map((t) => t.slug));
-  assert.equal(slugs.size, all.length);
+  assert.equal(slugs.size, all.length, "All tool slugs must be globally unique");
 
   for (const tool of all) {
     assert.ok(tool.slug.length > 0);
     assert.ok(tool.name.length > 0);
     assert.ok(tool.desc.length > 0);
     assert.ok(tool.keywords.length > 0);
-    assert.equal(tool.status, "tested");
+    assert.ok(tool.subcategory.length > 0, `${tool.slug} missing subcategory`);
+    assert.ok(tool.capabilities.length > 0, `${tool.slug} missing capabilities`);
+    assert.ok(tool.status === "tested" || tool.status === "implemented");
     assert.equal(getToolBySlug(tool.slug)?.name, tool.name);
   }
 });
 
-test("searchTools filters by name, category, and keywords", () => {
+test("searchTools ranks exact/primary matches cleanly and supports capability/category filtering", () => {
+  const boldMatches = searchTools("bold");
+  assert.ok(boldMatches.length >= 1);
+  assert.equal(boldMatches[0]?.slug, "bold-text-generator");
+
   const pdfTools = searchTools("merge pdf");
   assert.ok(pdfTools.some((t) => t.slug === "merge-pdfs"));
 
@@ -37,8 +57,30 @@ test("searchTools filters by name, category, and keywords", () => {
   const devCategoryOnly = searchTools("", "developer-tools");
   assert.equal(devCategoryOnly.length, getCategory("developer-tools").tools.length);
 
+  const pdfCapOnly = searchTools("", "all", "pdf");
+  assert.ok(pdfCapOnly.length >= 15);
+  assert.ok(pdfCapOnly.some((t) => t.slug === "merge-pdfs"));
+
   const noMatch = searchTools("nonexistent-quantum-blockchain-xyz");
   assert.equal(noMatch.length, 0);
+
+  assert.ok(getFeaturedTools(8).length === 8);
+  assert.ok(getCapabilityFilters().length >= 8);
+  assert.ok(getSubcategoriesForCategory("developer-tools").length >= 3);
+
+  const pngTool = getToolBySlug("image-dpi-checker")!;
+  const related = getRelatedTools(pngTool, 6);
+  assert.equal(related.length, 6);
+  assert.ok(related.every((r) => r.slug !== pngTool.slug));
+});
+
+test("site-url builds canonical URLs cleanly with or without configured origin", () => {
+  const configured = getConfiguredSiteOrigin();
+  assert.equal(buildCanonicalUrl("tools"), configured ? `${configured}/tools` : "/tools");
+  assert.equal(
+    buildCanonicalUrl("/tools", "https://example.com"),
+    configured ? `${configured}/tools` : "https://example.com/tools",
+  );
 });
 
 test("file-utils formats bytes and sanitizes filenames accurately", () => {
@@ -96,7 +138,6 @@ test("favicon suite and webmanifest exist with valid binary headers and brand me
   for (const file of pngFiles) {
     const buf = fs.readFileSync(file);
     assert.ok(buf.byteLength > 200, `${file} should be non-empty`);
-    // PNG magic signature: 89 50 4E 47 0D 0A 1A 0A
     assert.equal(buf[0], 0x89);
     assert.equal(buf[1], 0x50);
     assert.equal(buf[2], 0x4e);
@@ -105,9 +146,9 @@ test("favicon suite and webmanifest exist with valid binary headers and brand me
 
   const icoBuf = fs.readFileSync("public/favicon.ico");
   assert.ok(icoBuf.byteLength > 1000);
-  assert.equal(icoBuf.readUInt16LE(0), 0); // Reserved = 0
-  assert.equal(icoBuf.readUInt16LE(2), 1); // Type = 1 (ICO)
-  assert.equal(icoBuf.readUInt16LE(4), 3); // 3 embedded resolutions (16, 32, 48)
+  assert.equal(icoBuf.readUInt16LE(0), 0);
+  assert.equal(icoBuf.readUInt16LE(2), 1);
+  assert.equal(icoBuf.readUInt16LE(4), 3);
 
   const manifest = JSON.parse(fs.readFileSync("public/site.webmanifest", "utf8")) as {
     short_name: string;

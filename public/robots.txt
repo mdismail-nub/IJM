@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+# Dynamic sitemap is served at /sitemap.xml

@@ -1,56 +1,32 @@
 # IJM — Privacy-First Browser Utility Platform
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/114fb7dd-4110-40ef-99e7-095f4bc8ba38).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+This project is built with React 19, TypeScript, TanStack Start, TanStack Router, Tailwind CSS 4, `pdf-lib`, and `qrcode`.
 
 ---
 
 ## Product Overview
 
-**IJM** is a fast, privacy-conscious online utility platform for students, professionals, freelancers, small businesses, and developers. Every tool runs **100% locally in the browser** without requiring account registration or uploading user documents to an external server.
+**IJM** is a fast, privacy-conscious online utility platform for students, professionals, freelancers, small businesses, and developers. Every tool and multi-step pipeline runs **100% locally in the browser** without requiring account registration or uploading user documents to an external server.
 
-### Implemented Tool Categories (24 Tools)
+### 549 Active Browser Tools + 4 Chained Workflows
 
-1. **File Tools (`/file-tools`)**
-   - **Merge PDFs (`/tools/merge-pdfs`)** — Combine multiple PDFs into a single file in custom order (`pdf-lib`).
-   - **Split PDF (`/tools/split-pdf`)** — Extract page ranges into individual or combined PDF files.
-   - **Compress PDF (`/tools/compress-pdf`)** — Optimize PDF object streams and strip redundant metadata.
-   - **Rotate PDF Pages (`/tools/rotate-pages`)** — Rotate all or selected page ranges by 90°, 180°, or 270°.
-   - **Image to PDF (`/tools/image-to-pdf`)** — Convert PNG, JPG, and WebP images into a multi-page PDF.
-   - **Resize Images (`/tools/resize-images`)** — Resize images by exact pixel dimensions or percentage with aspect-ratio lock.
-   - **Convert Images (`/tools/convert-images`)** — Convert between PNG, JPEG, and WebP with quality control.
+1. **File Tools (`/file-tools`) — 96 Tools**
+   - PDF editing (`pdf-lib` merge, split, compress, rotate, extract, reorder, watermark, page numbers, redact boxes, PDF-A4 presets, form field inspection), image resize/compress/convert/crop/rotate/strip-EXIF/favgen, PNG/JPEG/WebP/SVG magic-byte inspector, PCM WAV audio DSP, subtitle (SRT/VTT) tools, CRC32/ZIP packager, and local file utilities.
+2. **Data Tools (`/data-tools`) — 123 Tools**
+   - RFC-4180 CSV workbench, deduplication, normalize/trim, ISO dates, column split/merge/join, Excel/JSON/YAML/TOML/XML converters, **Bold Text Generator** (Unicode Sans/Serif/Bold Italic, Markdown, escaped HTML), regex text extraction, and 20 global unit converters.
+3. **Business Tools (`/business-tools`) — 82 Tools**
+   - Live A4 PDF Invoice, Quotation, Purchase Order & Receipt generators (`pdf-lib`), profit/margin/markup/break-even calculators, compound/amortization/EMI loan calculators, SaaS ARR/MRR/NRR/LTV:CAC metrics, payroll/overtime estimators, IBAN/Luhn validators, and A/B test z-test significance calculators.
+4. **Developer Tools (`/developer-tools`) — 134 Tools**
+   - JSON/SQL/CSS formatters, regex tester, JWT decoder, LCS diff checker, Web Crypto AES-256-GCM/HMAC/PBKDF2/TOTP security utilities, IPv4/CIDR subnet planners, cron expression builder, WCAG contrast shade fixer, OKLCH/HSL palette/gradient/grid builders, Code-39 SVG barcode & batch QR-ZIP generator, JSON-LD/RSS/robots/OG builders.
+5. **Student Tools (`/student-tools`) — 114 Tools**
+   - ExamSprint priority study planner, SM-2 spaced repetition intervals, CGPA/GPA/grade calculators, linear/quadratic/cubic/3×3 Gaussian system solvers, numerical Simpson's calculus integrator, projectile/optics/circuit physics calculators, 118-element periodic molar mass & stoichiometry engine, DNA/RNA codon translator, and probability/hypothesis/regression statistics tools.
 
-2. **Data Tools (`/data-tools`)**
-   - **CSV Data Workbench (`/tools/csv-cleaner`)** — Multi-step RFC-4180 CSV cleaning pipeline with undo/reset and side-by-side Before/After preview.
-   - **Remove Duplicates (`/tools/remove-duplicates`)** — Deduplicate CSV rows across all or selected key columns.
-   - **Trim & Normalize (`/tools/trim-normalize`)** — Strip extra spaces and normalize text casing (`Title Case`, `lowercase`, `UPPERCASE`).
-   - **Standardize Dates (`/tools/date-standardizer`)** — Convert supported date formats to `YYYY-MM-DD`, `DD/MM/YYYY`, or `MM/DD/YYYY` while preserving invalid cells with clear warnings.
-   - **Column Splitter (`/tools/column-splitter`)** — Split a CSV column by a chosen delimiter into multiple columns.
-   - **CSV ⇄ JSON (`/tools/csv-json`)** — Bidirectional converter between RFC-4180 CSV and JSON arrays.
+### Key Discovery & Productivity Features
 
-3. **Business Tools (`/business-tools`)**
-   - **Invoice Generator (`/tools/invoice-generator`)** — Live invoice editor and A4 vector PDF exporter with line items, discounts, configurable taxes, and reusable business details.
-   - **Quotation Generator (`/tools/quotation-generator`)** — Itemized project quotes with validity periods, terms, and A4 PDF export.
-   - **Tax Calculator (`/tools/tax-calculator`)** — Exclusive ("Add Tax") and Inclusive ("Extract Tax") calculator with rate presets.
-   - **Percentage & Discount Calculator (`/tools/discount-calculator`)** — Primary & stacked discounts, sales tax, and percentage change utilities.
-
-4. **Developer Tools (`/developer-tools`)**
-   - **JSON Formatter (`/tools/json-formatter`)** — Pretty-print, minify, sort keys, and validate JSON with line/column diagnostics.
-   - **Base64 Encode / Decode (`/tools/base64-codec`)** — UTF-8 safe Base64 and URL-safe Base64 encoder/decoder.
-   - **URL Encoder / Decoder (`/tools/url-encoder`)** — `encodeURIComponent` and `encodeURI` modes with query parameter inspection.
-   - **Unix Timestamp Converter (`/tools/timestamp-converter`)** — Seconds/milliseconds epoch converter with UTC, local, and relative time output.
-   - **UUID Generator (`/tools/uuid-generator`)** — Cryptographic v4 UUID bulk generator (`crypto.randomUUID()`).
-   - **Diff Checker (`/tools/diff-checker`)** — LCS line-by-line diff viewer with unified and split views.
-
-5. **Student Tools (`/student-tools`)**
-   - **ExamSprint Study Planner (`/tools/examsprint-planner`)** — Deterministic priority-weighted study timetable generator with difficulty/confidence ratings, Daily & Weekly views, completion tracking, missed-day rescheduling, `localStorage` persistence, and PDF/CSV export.
+- **Smart Image-Upload Recommendations**: Local magic-byte header inspection, dimension/aspect ratio detection, alpha transparency detection, extension mismatch warnings, and automatic tool suggestions.
+- **Multi-Step Workflows (`/workflows`)**: One-click chained pipelines for Image Optimization, CSV Data Hygiene, PDF Document Prep, and Text Publishing.
+- **Command Palette (`Cmd/Ctrl + K`)**: Keyboard-first ranked search, Favorites, and category/workflow quick jumps.
+- **Modular Catalog & Lazy Loading**: Lightweight metadata catalogs in `src/lib/catalog/*`, domain engines in `src/lib/engines/*`, and route-level `React.lazy` workspace bundles in `src/routes/tools.$toolSlug.tsx`.
 
 ---
 
@@ -63,14 +39,14 @@ npm install
 # 2. Start development server on http://localhost:3000
 npm run dev
 
-# 3. Run Vitest & React Testing Library test suite
+# 3. Run Vitest & React Testing Library suite
 npm test
 
-# 4. Run pure logic Node test suite
+# 4. Run Node engine & catalog verification suite
 npx tsx --test tests/*.test.ts
 
 # 5. Format & lint check
-npm run format
+npm run lint
 
 # 6. Build for production
 npm run build
@@ -78,5 +54,6 @@ npm run build
 
 ## Architecture & Security Notes
 
-- **Zero Server File Uploads**: All PDF, image, CSV, invoice, and study-plan operations execute strictly in browser memory using `pdf-lib`, HTML5 `Canvas`, `FileReader`, and `Web Crypto`.
-- **No Unnecessary External APIs or Databases**: No API keys, secrets, or server databases are required. Optional user convenience data (recent tools, saved business profile, study plan) is stored locally in `window.localStorage` with one-click reset controls.
+- **Zero Server File Uploads**: All PDF, image, CSV, WAV, invoice, crypto, and STEM calculations run strictly inside browser memory.
+- **Optional Local Storage**: Recent tools, starred favorites, and tool preferences persist locally in `window.localStorage` with one-click reset controls.
+- **Configurable Canonical URLs & Dynamic Sitemap**: `src/lib/site-url.ts` reads `VITE_SITE_URL` / `APP_URL` cleanly and powers `/sitemap.xml`.

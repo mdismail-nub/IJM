@@ -891,3 +891,12 @@ export function saveBusinessProfile(profile: BusinessProfile): void {
     // Ignore storage quota errors
   }
 }
+
+export function clearSavedBusinessProfile(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(BUSINESS_PROFILE_STORAGE_KEY);
+  } catch {
+    // Ignore storage removal errors
+  }
+}

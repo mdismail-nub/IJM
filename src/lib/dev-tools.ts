@@ -403,17 +403,22 @@ export interface UuidGeneratorResult {
 }
 
 function generateRawUuidV4(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.randomUUID === "function"
+  ) {
+    return globalThis.crypto.randomUUID();
+  }
+  if (
+    typeof globalThis.crypto === "undefined" ||
+    typeof globalThis.crypto.getRandomValues !== "function"
+  ) {
+    throw new Error(
+      "Cryptographically secure random number generator (crypto.getRandomValues) is unavailable.",
+    );
   }
   const bytes = new Uint8Array(16);
-  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < 16; i++) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
-  }
+  globalThis.crypto.getRandomValues(bytes);
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
   bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -435,21 +440,29 @@ export function generateUuids(
   const useHyphens = options.hyphens !== false;
   const uuids: string[] = [];
 
-  for (let i = 0; i < count; i++) {
-    let id = generateRawUuidV4();
-    if (!useHyphens) {
-      id = id.replace(/-/g, "");
+  try {
+    for (let i = 0; i < count; i++) {
+      let id = generateRawUuidV4();
+      if (!useHyphens) {
+        id = id.replace(/-/g, "");
+      }
+      if (options.uppercase) {
+        id = id.toUpperCase();
+      }
+      if (options.braces) {
+        id = `{${id}}`;
+      }
+      if (options.quotes) {
+        id = `"${id}"`;
+      }
+      uuids.push(id);
     }
-    if (options.uppercase) {
-      id = id.toUpperCase();
-    }
-    if (options.braces) {
-      id = `{${id}}`;
-    }
-    if (options.quotes) {
-      id = `"${id}"`;
-    }
-    uuids.push(id);
+  } catch (err) {
+    return {
+      ok: false,
+      uuids: [],
+      error: err instanceof Error ? err.message : "Unable to generate cryptographic UUIDs.",
+    };
   }
 
   return { ok: true, uuids };

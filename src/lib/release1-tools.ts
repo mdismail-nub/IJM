@@ -207,6 +207,31 @@ export function removeLineBreaks(
     .join(separator);
 }
 
+export function validateRegexSafety(
+  pattern: string,
+  maxLength = 400,
+): { ok: true } | { ok: false; error: string } {
+  if (pattern.length > maxLength) {
+    return {
+      ok: false,
+      error: `Regular expression pattern exceeds the ${maxLength}-character safety limit.`,
+    };
+  }
+  // Guard against common catastrophic backtracking shapes (nested quantifiers or overlapping alternations)
+  if (
+    /\((?:[^()\\]|\\.)*[+*][^()]*\)(?:[+*?]|\{\d+,\d*\})/.test(pattern) ||
+    /\((?:[^()|]*\|){1,}[^()]*\)(?:[+*]|\{\d+,\d*\})/.test(pattern) ||
+    /(\.\*){3,}/.test(pattern)
+  ) {
+    return {
+      ok: false,
+      error:
+        "Pattern rejected to avoid catastrophic backtracking (avoid nested quantifiers such as (a+)+).",
+    };
+  }
+  return { ok: true };
+}
+
 export function findAndReplaceText(
   text: string,
   findStr: string,
@@ -219,6 +244,13 @@ export function findAndReplaceText(
 ): { ok: boolean; output: string; matchCount: number; error?: string } {
   if (!findStr) {
     return { ok: true, output: text, matchCount: 0 };
+  }
+
+  if (options.useRegex) {
+    const safetyCheck = validateRegexSafety(findStr);
+    if (!safetyCheck.ok) {
+      return { ok: false, output: text, matchCount: 0, error: safetyCheck.error };
+    }
   }
 
   try {
@@ -951,6 +983,10 @@ export function testRegularExpression(
   if (!pattern) {
     return { ok: true, matches: [] };
   }
+  const safetyCheck = validateRegexSafety(pattern);
+  if (!safetyCheck.ok) {
+    return { ok: false, matches: [], error: safetyCheck.error };
+  }
   try {
     const cleanFlags = Array.from(new Set(flags.split("")))
       .filter((f) => "gimsuy".includes(f))
@@ -1614,13 +1650,30 @@ export function generateSecurePassword(options: PasswordGeneratorOptions): {
     };
   }
 
-  const randomValues = new Uint32Array(len);
-  globalThis.crypto.getRandomValues(randomValues);
+  if (
+    typeof globalThis.crypto === "undefined" ||
+    typeof globalThis.crypto.getRandomValues !== "function"
+  ) {
+    return {
+      ok: false,
+      password: "",
+      entropyBits: 0,
+      strengthLabel: "Weak",
+      error:
+        "Cryptographically secure random number generator (crypto.getRandomValues) is unavailable.",
+    };
+  }
 
+  const limit = Math.floor(0x100000000 / pool.length) * pool.length;
+  const wordBuf = new Uint32Array(1);
   let password = "";
   for (let i = 0; i < len; i++) {
-    const idx = (randomValues[i] ?? 0) % pool.length;
-    password += pool[idx] ?? "";
+    let rand = 0;
+    do {
+      globalThis.crypto.getRandomValues(wordBuf);
+      rand = wordBuf[0] ?? 0;
+    } while (rand >= limit);
+    password += pool[rand % pool.length] ?? "";
   }
 
   const entropyBits = Math.round(len * Math.log2(pool.length) * 10) / 10;

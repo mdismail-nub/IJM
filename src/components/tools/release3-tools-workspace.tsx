@@ -46,6 +46,7 @@ import {
   isRelease3ToolSlug,
   minifyCodeSource,
   parseExcelBufferToSheets,
+  parseMarkdownPreviewBlocks,
   solveLinearEquation,
   solveLinearSystem2x2,
   solveQuadraticEquation,
@@ -57,6 +58,8 @@ import {
   type ExcelFormulaId,
   type HabitItem,
   type HashDigestSuite,
+  type MarkdownInlineNode,
+  type MarkdownPreviewBlock,
   type Release3ToolSlug,
   type SpreadsheetSheet,
   type SqlWhereCondition,
@@ -1271,10 +1274,7 @@ function MarkdownSuiteTool({ mode }: { mode: "md-to-html" | "html-to-md" | "edit
           </div>
 
           {mode === "editor" ? (
-            <div
-              className="prose prose-sm max-h-[22rem] min-h-[20rem] max-w-full overflow-x-auto overflow-y-auto rounded-2xl border bg-card p-4 text-sm leading-relaxed text-foreground sm:p-5"
-              dangerouslySetInnerHTML={{ __html: htmlOutput }}
-            />
+            <SafeMarkdownPreview markdown={input} />
           ) : (
             <textarea
               id="md-suite-output"
@@ -1286,6 +1286,186 @@ function MarkdownSuiteTool({ mode }: { mode: "md-to-html" | "html-to-md" | "edit
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function renderInlineNodes(nodes: MarkdownInlineNode[], keyPrefix: string) {
+  return nodes.map((node, idx) => {
+    const k = `${keyPrefix}-${idx}`;
+    switch (node.type) {
+      case "text":
+        return <span key={k}>{node.value}</span>;
+      case "code":
+        return (
+          <code key={k} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px]">
+            {node.value}
+          </code>
+        );
+      case "strong":
+        return <strong key={k}>{renderInlineNodes(node.children, k)}</strong>;
+      case "em":
+        return <em key={k}>{renderInlineNodes(node.children, k)}</em>;
+      case "del":
+        return <del key={k}>{renderInlineNodes(node.children, k)}</del>;
+      case "link":
+        if (!node.href) {
+          return (
+            <span
+              key={k}
+              title="Blocked unsafe link"
+              className="underline decoration-destructive/60 decoration-dashed"
+            >
+              {node.label}
+            </span>
+          );
+        }
+        return /^https?:\/\//i.test(node.href) ? (
+          <a
+            key={k}
+            href={node.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            {node.label}
+          </a>
+        ) : (
+          <a
+            key={k}
+            href={node.href}
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            {node.label}
+          </a>
+        );
+      case "image":
+        if (!node.src) {
+          return (
+            <span key={k} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+              [blocked image: {node.alt}]
+            </span>
+          );
+        }
+        return (
+          <img
+            key={k}
+            src={node.src}
+            alt={node.alt}
+            loading="lazy"
+            className="my-2 max-h-64 rounded-xl border"
+          />
+        );
+    }
+  });
+}
+
+function renderPreviewBlock(block: MarkdownPreviewBlock, idx: number) {
+  const k = `blk-${idx}`;
+  switch (block.type) {
+    case "heading": {
+      const Tag = `h${block.level}` as const;
+      const cls =
+        block.level === 1
+          ? "text-xl font-bold mt-4 mb-2"
+          : block.level === 2
+            ? "text-lg font-bold mt-3.5 mb-1.5"
+            : "text-base font-semibold mt-3 mb-1";
+      return (
+        <Tag key={k} id={block.id} className={cls}>
+          {renderInlineNodes(block.children, k)}
+        </Tag>
+      );
+    }
+    case "paragraph":
+      return (
+        <p key={k} className="my-2 text-sm leading-relaxed">
+          {renderInlineNodes(block.children, k)}
+        </p>
+      );
+    case "blockquote":
+      return (
+        <blockquote
+          key={k}
+          className="my-2 border-l-2 border-foreground/30 pl-3 text-sm text-muted-foreground italic"
+        >
+          {renderInlineNodes(block.children, k)}
+        </blockquote>
+      );
+    case "hr":
+      return <hr key={k} className="my-4 border-border" />;
+    case "code":
+      return (
+        <pre key={k} className="my-2 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-xs">
+          <code className={block.lang ? `language-${block.lang}` : undefined}>{block.code}</code>
+        </pre>
+      );
+    case "list": {
+      const ListTag = block.ordered ? "ol" : "ul";
+      return (
+        <ListTag
+          key={k}
+          className={
+            block.ordered ? "my-2 list-decimal pl-5 text-sm" : "my-2 list-disc pl-5 text-sm"
+          }
+        >
+          {block.items.map((item, itemIdx) => (
+            <li key={`${k}-${itemIdx}`} className="my-1">
+              {item.checked !== undefined ? (
+                <label className="inline-flex items-center gap-2">
+                  <input type="checkbox" disabled checked={item.checked} className="h-3.5 w-3.5" />
+                  <span>{renderInlineNodes(item.children, `${k}-${itemIdx}`)}</span>
+                </label>
+              ) : (
+                renderInlineNodes(item.children, `${k}-${itemIdx}`)
+              )}
+            </li>
+          ))}
+        </ListTag>
+      );
+    }
+    case "table":
+      return (
+        <div key={k} className="my-3 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b bg-muted/40">
+                {block.headers.map((h, hIdx) => (
+                  <th key={`${k}-h-${hIdx}`} className="px-2.5 py-1.5 font-semibold">
+                    {renderInlineNodes(h, `${k}-h-${hIdx}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, rIdx) => (
+                <tr key={`${k}-r-${rIdx}`} className="border-b last:border-b-0">
+                  {row.map((cell, cIdx) => (
+                    <td key={`${k}-r-${rIdx}-c-${cIdx}`} className="px-2.5 py-1.5">
+                      {renderInlineNodes(cell, `${k}-r-${rIdx}-c-${cIdx}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+  }
+}
+
+function SafeMarkdownPreview({ markdown }: { markdown: string }) {
+  const blocks = parseMarkdownPreviewBlocks(markdown, { addHeadingIds: true });
+  return (
+    <div
+      data-testid="markdown-safe-preview"
+      className="max-h-[22rem] min-h-[20rem] max-w-full overflow-x-auto overflow-y-auto rounded-2xl border bg-card p-4 text-sm leading-relaxed text-foreground sm:p-5"
+    >
+      {blocks.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Type Markdown on the left to preview.</p>
+      ) : (
+        blocks.map((block, idx) => renderPreviewBlock(block, idx))
+      )}
     </div>
   );
 }

@@ -7,20 +7,37 @@ import {
   ChevronRight,
   Clock,
   Code2,
+  Compass,
+  FileUp,
   Lock,
   Plus,
   Search,
   ShieldCheck,
+  Star,
+  Workflow,
   X,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { clearRecentTools, getRecentToolSlugs } from "@/lib/file-utils";
-import { getToolBySlug, searchTools, type Tool } from "@/lib/tools";
+import { SmartImageRecommender } from "@/components/smart-image-recommender";
+import {
+  clearFavoriteTools,
+  clearRecentTools,
+  getFavoriteToolSlugs,
+  getRecentToolSlugs,
+} from "@/lib/file-utils";
+import { buildCanonicalUrl } from "@/lib/site-url";
+import {
+  getFeaturedTools,
+  getImplementedTools,
+  getToolBySlug,
+  searchTools,
+  type Tool,
+} from "@/lib/tools";
 
 const TITLE = "IJM — Get More Done in Less Time";
 const DESC =
-  "All your essential online tools in one simple platform: PDFs, data cleaning, invoices, study planning and coding tools. Private, free, no account required.";
+  "All your essential online tools in one simple platform: PDFs, images, data cleaning, invoices, study & STEM calculators, and coding tools. Private, free, no account required.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,7 +46,9 @@ export const Route = createFileRoute("/")({
       { name: "description", content: DESC },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESC },
+      { property: "og:url", content: buildCanonicalUrl("/") },
     ],
+    links: [{ rel: "canonical", href: buildCanonicalUrl("/") }],
   }),
   component: Index,
 });
@@ -37,15 +56,21 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [query, setQuery] = useState("");
   const [recentTools, setRecentTools] = useState<Tool[]>([]);
+  const [favoriteTools, setFavoriteTools] = useState<Tool[]>([]);
+  const [onboardingMode, setOnboardingMode] = useState<"file" | "task">("file");
 
   useEffect(() => {
     const slugs = getRecentToolSlugs();
-    const resolved = slugs.map((s) => getToolBySlug(s)).filter((t): t is Tool => Boolean(t));
-    setRecentTools(resolved);
+    setRecentTools(slugs.map((s) => getToolBySlug(s)).filter((t): t is Tool => Boolean(t)));
+
+    const favs = getFavoriteToolSlugs();
+    setFavoriteTools(favs.map((s) => getToolBySlug(s)).filter((t): t is Tool => Boolean(t)));
   }, []);
 
+  const totalCount = getImplementedTools().length;
+  const featuredTools = getFeaturedTools(8);
   const trimmedQuery = query.trim();
-  const matchingTools = trimmedQuery ? searchTools(trimmedQuery) : [];
+  const matchingTools = trimmedQuery ? searchTools(trimmedQuery).slice(0, 12) : [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -75,9 +100,9 @@ function Index() {
           </span>
         </h1>
         <p className="mx-auto mt-5 max-w-4xl text-base leading-relaxed text-foreground/85 sm:mt-6 sm:text-lg md:text-2xl">
-          IJM brings all your essential online tools into one simple platform. Manage PDFs, clean
-          data, create invoices, plan studies, and solve coding tasks—all in one place, with privacy
-          at its core and no account required.
+          IJM brings {totalCount} essential browser tools into one simple platform. Manage PDFs,
+          optimize images, clean data, build invoices, calculate STEM math, and solve coding tasks —
+          privately with zero sign-up.
         </p>
 
         {/* Functional Homepage Search */}
@@ -90,7 +115,7 @@ function Index() {
             <input
               type="search"
               aria-label="Search tools by name, category, or keyword"
-              placeholder="Search tools (e.g., Merge PDF, CSV, Invoice, JSON, ExamSprint)..."
+              placeholder={`Search ${totalCount} tools (e.g., Bold Text, Merge PDF, CSV, WCAG, Molar Mass)...`}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-full rounded-full border-2 border-foreground/15 bg-card py-3.5 pl-11 pr-11 text-sm text-foreground shadow-card outline-none transition focus:border-foreground sm:py-4 sm:pl-13 sm:pr-12 sm:text-base md:text-lg"
@@ -115,14 +140,13 @@ function Index() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
               <span className="text-sm font-semibold text-foreground">
-                {matchingTools.length} {matchingTools.length === 1 ? "tool found" : "tools found"}{" "}
-                for "{trimmedQuery}"
+                Showing top {matchingTools.length} matches for "{trimmedQuery}"
               </span>
               <Link
                 to="/tools"
                 className="text-sm font-semibold text-foreground underline underline-offset-4"
               >
-                Browse all tools →
+                Filter all {totalCount} tools →
               </Link>
             </div>
 
@@ -162,7 +186,7 @@ function Index() {
                   No tools matched "{trimmedQuery}"
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Try searching for PDF, CSV, Invoice, Tax, JSON, Base64, or Study Planner.
+                  Try searching for Bold Text, PDF, CSV, Invoice, JSON, Base64, or ExamSprint.
                 </p>
                 <button
                   type="button"
@@ -187,49 +211,253 @@ function Index() {
             to="/tools"
             className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-foreground/20 bg-card px-6 py-3.5 text-base font-semibold text-foreground transition hover:border-foreground sm:px-7 sm:py-5 sm:text-lg md:text-xl"
           >
-            All Tools Directory
+            All {totalCount} Tools
+          </Link>
+          <Link
+            to="/workflows"
+            className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-foreground/20 bg-card px-6 py-3.5 text-base font-semibold text-foreground transition hover:border-foreground sm:px-7 sm:py-5 sm:text-lg md:text-xl"
+          >
+            <Workflow className="h-5 w-5 shrink-0" aria-hidden /> Workflows
           </Link>
         </div>
       </section>
 
-      {recentTools.length > 0 && (
-        <section
-          aria-label="Recently used tools"
-          className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 md:px-10"
-        >
-          <div className="rounded-3xl border bg-card p-4 shadow-card sm:p-5 md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <Clock className="h-4 w-4 shrink-0" aria-hidden /> Recently Used Tools
-              </div>
+      {/* Two Onboarding Paths */}
+      <section
+        aria-label="Start by file or task"
+        className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 md:px-10"
+      >
+        <div className="rounded-[2rem] border bg-card p-5 shadow-card sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                How do you want to start?
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Drop a file for instant recommendations, or pick a curated tool right away.
+              </p>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Onboarding path"
+              className="inline-flex rounded-full bg-muted p-1"
+            >
               <button
                 type="button"
-                onClick={() => {
-                  clearRecentTools();
-                  setRecentTools([]);
-                }}
-                className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                role="tab"
+                aria-selected={onboardingMode === "file"}
+                onClick={() => setOnboardingMode("file")}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  onboardingMode === "file"
+                    ? "bg-ink text-ink-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
               >
-                Clear history
+                <FileUp className="h-4 w-4" aria-hidden /> I have a file
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={onboardingMode === "task"}
+                onClick={() => setOnboardingMode("task")}
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  onboardingMode === "task"
+                    ? "bg-ink text-ink-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Compass className="h-4 w-4" aria-hidden /> I know what I need to do
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {recentTools.map((tool) => {
-                const Icon = tool.icon;
-                return (
-                  <Link
-                    key={tool.slug}
-                    to="/tools/$toolSlug"
-                    params={{ toolSlug: tool.slug }}
-                    className="inline-flex items-center gap-2 rounded-full border bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:bg-primary hover:text-primary-foreground sm:px-4 sm:text-sm"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                    <span>{tool.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
           </div>
+
+          {onboardingMode === "file" ? (
+            <div className="mt-5 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+              <SmartImageRecommender compact />
+              <div className="space-y-4">
+                <div className="rounded-3xl border bg-background p-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Working with PDFs?
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {[
+                      ["merge-pdfs", "Merge PDFs"],
+                      ["compress-pdf", "Compress PDF"],
+                      ["add-watermark-to-pdf", "Add Watermark"],
+                      ["extract-pdf-pages", "Extract Pages"],
+                    ].map(([slug, label]) => (
+                      <Link
+                        key={slug}
+                        to="/tools/$toolSlug"
+                        params={{ toolSlug: slug }}
+                        className="rounded-full border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-3xl border bg-background p-4">
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                    Working with CSV / Excel?
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {[
+                      ["csv-cleaner", "CSV Workbench"],
+                      ["excel-to-csv", "Excel → CSV"],
+                      ["csv-json", "CSV ⇄ JSON"],
+                      ["remove-duplicates", "Remove Duplicates"],
+                    ].map(([slug, label]) => (
+                      <Link
+                        key={slug}
+                        to="/tools/$toolSlug"
+                        params={{ toolSlug: slug }}
+                        className="rounded-full border bg-card px-3 py-1.5 text-xs font-semibold hover:bg-primary hover:text-primary-foreground"
+                      >
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <Link
+                  to="/workflows"
+                  className="flex items-center justify-between rounded-3xl bg-primary p-4 text-primary-foreground transition hover:opacity-95"
+                >
+                  <div>
+                    <p className="text-sm font-bold">Need multi-step file cleanup?</p>
+                    <p className="text-xs opacity-85">
+                      Run Image, CSV Hygiene, or PDF Prep pipelines in one click
+                    </p>
+                  </div>
+                  <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-5">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {featuredTools.map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <Link
+                      key={tool.slug}
+                      to="/tools/$toolSlug"
+                      params={{ toolSlug: tool.slug }}
+                      className="group flex flex-col rounded-2xl border bg-background p-4 transition hover:-translate-y-0.5 hover:border-foreground/40 hover:shadow-card"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl bg-muted transition group-hover:bg-primary">
+                          <Icon className="h-4 w-4" aria-hidden />
+                        </span>
+                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          {tool.categoryLabel}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-sm font-bold text-foreground">{tool.name}</h3>
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{tool.desc}</p>
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-muted-foreground">
+                  Tip: press <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono">⌘K</kbd> or{" "}
+                  <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono">Ctrl+K</kbd> anytime to
+                  jump directly to any of the {totalCount} tools.
+                </p>
+                <Link
+                  to="/tools"
+                  className="text-xs font-semibold text-foreground underline underline-offset-4"
+                >
+                  Open full filterable directory →
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {(recentTools.length > 0 || favoriteTools.length > 0) && (
+        <section
+          aria-label="Favorites and recently used tools"
+          className="mx-auto mt-8 grid max-w-7xl gap-4 px-4 sm:px-6 md:px-10 lg:grid-cols-2"
+        >
+          {favoriteTools.length > 0 && (
+            <div className="rounded-3xl border bg-card p-4 shadow-card sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <Star className="h-4 w-4 shrink-0 fill-primary text-foreground" aria-hidden />{" "}
+                  Saved Favorites ({favoriteTools.length})
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearFavoriteTools();
+                    setFavoriteTools([]);
+                  }}
+                  className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  Clear favorites
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {favoriteTools.slice(0, 8).map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <Link
+                      key={tool.slug}
+                      to="/tools/$toolSlug"
+                      params={{ toolSlug: tool.slug }}
+                      className="inline-flex items-center gap-2 rounded-full border bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:bg-primary hover:text-primary-foreground sm:text-sm"
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                      <span>{tool.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {recentTools.length > 0 && (
+            <div
+              className={`rounded-3xl border bg-card p-4 shadow-card sm:p-5 ${
+                favoriteTools.length === 0 ? "lg:col-span-2" : ""
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <Clock className="h-4 w-4 shrink-0" aria-hidden /> Recently Used Tools
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearRecentTools();
+                    setRecentTools([]);
+                  }}
+                  className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  Clear history
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {recentTools.map((tool) => {
+                  const Icon = tool.icon;
+                  return (
+                    <Link
+                      key={tool.slug}
+                      to="/tools/$toolSlug"
+                      params={{ toolSlug: tool.slug }}
+                      className="inline-flex items-center gap-2 rounded-full border bg-background px-3.5 py-2 text-xs font-medium text-foreground transition hover:bg-primary hover:text-primary-foreground sm:text-sm"
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                      <span>{tool.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -411,7 +639,10 @@ function Index() {
               key={t}
               className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-card sm:px-5 sm:py-2.5 sm:text-sm"
             >
-              <Icon className="h-4 w-4 shrink-0 text-primary" /> {t}
+              <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <Icon className="h-3.5 w-3.5" aria-hidden />
+              </span>{" "}
+              {t}
             </span>
           ))}
         </div>

@@ -149,6 +149,11 @@ export function StudentToolWorkspace() {
   };
 
   const handleResetToSample = () => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
     setConfig(DEFAULT_STUDY_CONFIG);
     setSubjects(DEFAULT_EXAM_SUBJECTS);
     const res = generateDeterministicStudySchedule(DEFAULT_EXAM_SUBJECTS, DEFAULT_STUDY_CONFIG);

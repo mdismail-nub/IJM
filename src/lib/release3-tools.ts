@@ -1353,6 +1353,332 @@ export function buildExcelFormula(
 // 3. MARKDOWN ⇄ HTML & CITATION GENERATOR
 // ============================================================================
 
+export function sanitizeMarkdownUrl(rawUrl: string, kind: "link" | "image"): string | null {
+  if (!rawUrl) return null;
+  // Unescape &amp; produced by earlier XML escaping while rejecting any control chars or brackets.
+  const decoded = rawUrl.replace(/&amp;/g, "&").trim();
+  if (!decoded) return null;
+  const hasControlOrUnsafeChars =
+    /[<>"'`\s]/.test(decoded) ||
+    Array.from(decoded).some((ch) => {
+      const code = ch.charCodeAt(0);
+      return code < 32 || code === 127;
+    });
+  if (hasControlOrUnsafeChars) return null;
+
+  // Reject protocol-relative //host URLs to avoid ambiguous scheme resolution.
+  if (decoded.startsWith("//")) return null;
+
+  // Allow safe same-origin relative paths and fragments.
+  if (
+    decoded.startsWith("#") ||
+    (decoded.startsWith("/") && !decoded.startsWith("//")) ||
+    decoded.startsWith("./") ||
+    decoded.startsWith("../")
+  ) {
+    return decoded;
+  }
+
+  // Strip invisible characters before checking explicit scheme.
+  const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$/.exec(decoded);
+  if (!schemeMatch) {
+    // Plain relative path like "docs/guide.html" (no colon before first separator).
+    const beforeSep = decoded.split(/[/?#]/, 1)[0] ?? "";
+    return beforeSep.includes(":") ? null : decoded;
+  }
+
+  const scheme = schemeMatch[1]!.toLowerCase();
+  if (kind === "link") {
+    return scheme === "http" || scheme === "https" || scheme === "mailto" || scheme === "tel"
+      ? decoded
+      : null;
+  }
+
+  if (scheme === "http" || scheme === "https") {
+    return decoded;
+  }
+  if (scheme === "data") {
+    return /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(decoded)
+      ? decoded
+      : null;
+  }
+  return null;
+}
+
+export type MarkdownInlineNode =
+  | { type: "text"; value: string }
+  | { type: "code"; value: string }
+  | { type: "strong"; children: MarkdownInlineNode[] }
+  | { type: "em"; children: MarkdownInlineNode[] }
+  | { type: "del"; children: MarkdownInlineNode[] }
+  | { type: "link"; label: string; href: string | null }
+  | { type: "image"; alt: string; src: string | null };
+
+export type MarkdownPreviewBlock =
+  | { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; id?: string; children: MarkdownInlineNode[] }
+  | { type: "paragraph"; children: MarkdownInlineNode[] }
+  | { type: "blockquote"; children: MarkdownInlineNode[] }
+  | { type: "hr" }
+  | { type: "code"; lang: string; code: string }
+  | {
+      type: "list";
+      ordered: boolean;
+      items: { checked?: boolean; children: MarkdownInlineNode[] }[];
+    }
+  | {
+      type: "table";
+      headers: MarkdownInlineNode[][];
+      rows: MarkdownInlineNode[][][];
+    };
+
+export function parseMarkdownInlineNodes(input: string, depth = 0): MarkdownInlineNode[] {
+  if (!input) return [];
+  if (depth > 4) return [{ type: "text", value: input }];
+  const nodes: MarkdownInlineNode[] = [];
+  const tokenRegex =
+    /`([^`]+)`|!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)|\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*]+)\*|_([^_]+)_/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRegex.exec(input)) !== null) {
+    if (match.index > lastIdx) {
+      nodes.push({ type: "text", value: input.slice(lastIdx, match.index) });
+    }
+    if (match[1] !== undefined) {
+      nodes.push({ type: "code", value: match[1] });
+    } else if (match[2] !== undefined && match[3] !== undefined) {
+      nodes.push({
+        type: "image",
+        alt: match[2],
+        src: sanitizeMarkdownUrl(match[3], "image"),
+      });
+    } else if (match[4] !== undefined && match[5] !== undefined) {
+      nodes.push({
+        type: "link",
+        label: match[4],
+        href: sanitizeMarkdownUrl(match[5], "link"),
+      });
+    } else if (match[6] !== undefined || match[7] !== undefined) {
+      nodes.push({
+        type: "strong",
+        children: parseMarkdownInlineNodes(match[6] ?? match[7] ?? "", depth + 1),
+      });
+    } else if (match[8] !== undefined) {
+      nodes.push({
+        type: "del",
+        children: parseMarkdownInlineNodes(match[8], depth + 1),
+      });
+    } else if (match[9] !== undefined || match[10] !== undefined) {
+      nodes.push({
+        type: "em",
+        children: parseMarkdownInlineNodes(match[9] ?? match[10] ?? "", depth + 1),
+      });
+    }
+    lastIdx = match.index + match[0].length;
+  }
+  if (lastIdx < input.length) {
+    nodes.push({ type: "text", value: input.slice(lastIdx) });
+  }
+  return nodes;
+}
+
+export function parseMarkdownPreviewBlocks(
+  markdown: string,
+  options: { addHeadingIds?: boolean } = {},
+): MarkdownPreviewBlock[] {
+  if (!markdown || markdown.trim() === "") return [];
+
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const blocks: MarkdownPreviewBlock[] = [];
+  let inCodeBlock = false;
+  let codeLang = "";
+  let codeLines: string[] = [];
+  let listType: "ul" | "ol" | null = null;
+  let listItems: { checked?: boolean; children: MarkdownInlineNode[] }[] = [];
+  let inTable = false;
+  let tableHeader: string[] = [];
+  let tableRows: string[][] = [];
+  let paragraphBuffer: string[] = [];
+
+  const slugifyHeading = (txt: string): string =>
+    txt
+      .toLowerCase()
+      .replace(/<[^>]+>/g, "")
+      .replace(/[^a-z0-9\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-");
+
+  const flushParagraph = () => {
+    if (paragraphBuffer.length > 0) {
+      blocks.push({
+        type: "paragraph",
+        children: parseMarkdownInlineNodes(paragraphBuffer.join(" ")),
+      });
+      paragraphBuffer = [];
+    }
+  };
+
+  const flushList = () => {
+    if (listType && listItems.length > 0) {
+      blocks.push({
+        type: "list",
+        ordered: listType === "ol",
+        items: listItems,
+      });
+      listType = null;
+      listItems = [];
+    }
+  };
+
+  const flushTable = () => {
+    if (inTable && tableHeader.length > 0) {
+      blocks.push({
+        type: "table",
+        headers: tableHeader.map((h) => parseMarkdownInlineNodes(h)),
+        rows: tableRows.map((r) =>
+          tableHeader.map((_, idx) => parseMarkdownInlineNodes(r[idx] ?? "")),
+        ),
+      });
+      inTable = false;
+      tableHeader = [];
+      tableRows = [];
+    }
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+
+    if (line.trim().startsWith("```")) {
+      flushParagraph();
+      flushList();
+      flushTable();
+      if (!inCodeBlock) {
+        inCodeBlock = true;
+        codeLang = line
+          .trim()
+          .slice(3)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "");
+        codeLines = [];
+      } else {
+        blocks.push({ type: "code", lang: codeLang, code: codeLines.join("\n") });
+        inCodeBlock = false;
+        codeLang = "";
+        codeLines = [];
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(line);
+      continue;
+    }
+
+    if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
+      flushParagraph();
+      flushList();
+      const cells = line
+        .trim()
+        .slice(1, -1)
+        .split("|")
+        .map((c) => c.trim());
+      if (!inTable) {
+        const nextLine = lines[i + 1]?.trim() ?? "";
+        if (/^\|[\s:-]+\|$/.test(nextLine)) {
+          inTable = true;
+          tableHeader = cells;
+          tableRows = [];
+          i++;
+          continue;
+        }
+      } else {
+        tableRows.push(cells);
+        continue;
+      }
+    } else if (inTable) {
+      flushTable();
+    }
+
+    if (line.trim() === "") {
+      flushParagraph();
+      flushList();
+      flushTable();
+      continue;
+    }
+
+    if (/^(---|\*\*\*|___)\s*$/.test(line.trim())) {
+      flushParagraph();
+      flushList();
+      blocks.push({ type: "hr" });
+      continue;
+    }
+
+    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line.trim());
+    if (headingMatch) {
+      flushParagraph();
+      flushList();
+      const level = headingMatch[1]!.length as 1 | 2 | 3 | 4 | 5 | 6;
+      const rawTitle = headingMatch[2]!.trim();
+      blocks.push({
+        type: "heading",
+        level,
+        id: options.addHeadingIds !== false ? slugifyHeading(rawTitle) : undefined,
+        children: parseMarkdownInlineNodes(rawTitle),
+      });
+      continue;
+    }
+
+    if (line.trim().startsWith(">")) {
+      flushParagraph();
+      flushList();
+      const quoteText = line.trim().replace(/^>\s?/, "");
+      blocks.push({
+        type: "blockquote",
+        children: parseMarkdownInlineNodes(quoteText),
+      });
+      continue;
+    }
+
+    const ulMatch = /^[-*+]\s+(.+)$/.exec(line.trim());
+    if (ulMatch) {
+      flushParagraph();
+      if (listType && listType !== "ul") flushList();
+      listType = "ul";
+      const itemRaw = ulMatch[1]!;
+      const taskMatch = /^\[([ xX])\]\s+(.+)$/.exec(itemRaw);
+      if (taskMatch) {
+        listItems.push({
+          checked: taskMatch[1]!.toLowerCase() === "x",
+          children: parseMarkdownInlineNodes(taskMatch[2]!),
+        });
+      } else {
+        listItems.push({ children: parseMarkdownInlineNodes(itemRaw) });
+      }
+      continue;
+    }
+
+    const olMatch = /^\d+\.\s+(.+)$/.exec(line.trim());
+    if (olMatch) {
+      flushParagraph();
+      if (listType && listType !== "ol") flushList();
+      listType = "ol";
+      listItems.push({ children: parseMarkdownInlineNodes(olMatch[1]!) });
+      continue;
+    }
+
+    paragraphBuffer.push(line.trim());
+  }
+
+  if (inCodeBlock) {
+    blocks.push({ type: "code", lang: codeLang, code: codeLines.join("\n") });
+  }
+  flushParagraph();
+  flushList();
+  flushTable();
+
+  return blocks;
+}
+
 export function convertMarkdownToHtml(
   markdown: string,
   options: { addHeadingIds?: boolean; wrapFullDocument?: boolean; documentTitle?: string } = {},
@@ -1380,22 +1706,54 @@ export function convertMarkdownToHtml(
       .replace(/\s+/g, "-");
 
   const formatInline = (text: string): string => {
+    const tokens: string[] = [];
+    const tokStart = String.fromCharCode(2);
+    const tokEnd = String.fromCharCode(3);
+    const stash = (html: string) => {
+      const idx = tokens.length;
+      tokens.push(html);
+      return `${tokStart}TOK${idx}${tokEnd}`;
+    };
+
     let out = escapeXml(text);
-    // Inline code
-    out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
-    // Images ![alt](url)
-    out = out.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" />');
-    // Links [label](url)
-    out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+    // Inline code (stashed so inner underscores/asterisks are never emphasized)
+    out = out.replace(/`([^`]+)`/g, (_m, code: string) => stash(`<code>${code}</code>`));
+    // Images ![alt](url) with strict URL scheme guard
+    out = out.replace(
+      /!\[([^\]]*)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)/g,
+      (_m, alt: string, rawUrl: string) => {
+        const safe = sanitizeMarkdownUrl(rawUrl, "image");
+        if (!safe) {
+          return stash(`<span class="blocked-image">[blocked image: ${alt}]</span>`);
+        }
+        return stash(`<img src="${escapeXml(safe)}" alt="${alt}" loading="lazy" />`);
+      },
+    );
+    // Links [label](url) with strict URL scheme guard
+    out = out.replace(
+      /\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)/g,
+      (_m, label: string, rawUrl: string) => {
+        const safe = sanitizeMarkdownUrl(rawUrl, "link");
+        if (!safe) {
+          return stash(`<span title="Blocked unsafe link">${label}</span>`);
+        }
+        const externalAttrs = /^https?:\/\//i.test(safe)
+          ? ' target="_blank" rel="noopener noreferrer"'
+          : "";
+        return stash(`<a href="${escapeXml(safe)}"${externalAttrs}>${label}</a>`);
+      },
+    );
     // Bold **text** or __text__
     out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
     out = out.replace(/__([^_]+)__/g, "<strong>$1</strong>");
     // Italic *text* or _text_
     out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    out = out.replace(/_([^_]+)_/g, "<em>$1</em>");
+    out = out.replace(/_([^_\s][^_]*)_/g, "<em>$1</em>");
     // Strikethrough ~~text~~
     out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    return out;
+
+    const tokPattern = new RegExp(`${tokStart}TOK(\\d+)${tokEnd}`, "g");
+    return out.replace(tokPattern, (_m, i: string) => tokens[Number(i)] ?? "");
   };
 
   const flushParagraph = () => {
@@ -1442,7 +1800,12 @@ export function convertMarkdownToHtml(
       flushTable();
       if (!inCodeBlock) {
         inCodeBlock = true;
-        codeLang = line.trim().slice(3).trim();
+        codeLang = line
+          .trim()
+          .slice(3)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, "");
         codeLines = [];
       } else {
         const langAttr = codeLang ? ` class="language-${escapeXml(codeLang)}"` : "";

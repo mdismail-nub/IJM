@@ -2652,7 +2652,16 @@ function FaviconGeneratorWorkspace() {
         try {
           imgEl = await new Promise<HTMLImageElement>((resolve, reject) => {
             const img = new Image();
-            img.onload = () => resolve(img);
+            img.onload = () => {
+              if (
+                (img.naturalWidth || img.width) > 12000 ||
+                (img.naturalHeight || img.height) > 12000
+              ) {
+                reject(new Error("Logo dimensions exceed 12,000px safety limit."));
+                return;
+              }
+              resolve(img);
+            };
             img.onerror = () => reject(new Error("Image load failed"));
             img.src = url;
           });
@@ -2687,6 +2696,8 @@ function FaviconGeneratorWorkspace() {
         }
 
         generated.push({ size: sz, dataUrl: canvas.toDataURL("image/png") });
+        canvas.width = 0;
+        canvas.height = 0;
       }
       if (!cancelled) {
         setPreviews(generated);

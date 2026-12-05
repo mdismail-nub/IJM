@@ -1,10 +1,25 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Facebook, Grid, Info, Linkedin, Menu, Stamp, X, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  Facebook,
+  Grid,
+  Info,
+  Linkedin,
+  Menu,
+  Search,
+  Stamp,
+  Workflow,
+  X,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 import { categories } from "@/lib/tools";
+import { CommandPalette } from "./command-palette";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-40 border-b border-transparent bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 md:px-10 md:py-5">
@@ -16,7 +31,7 @@ export function SiteHeader() {
         </Link>
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-4 text-sm lg:flex xl:gap-6 xl:text-base"
+          className="hidden items-center gap-3.5 text-sm lg:flex xl:gap-5 xl:text-base"
         >
           <Link
             to="/tools"
@@ -24,6 +39,13 @@ export function SiteHeader() {
             activeProps={{ className: "font-semibold text-foreground" }}
           >
             All Tools
+          </Link>
+          <Link
+            to="/workflows"
+            className="whitespace-nowrap text-foreground/75 transition hover:text-foreground"
+            activeProps={{ className: "font-semibold text-foreground" }}
+          >
+            Workflows
           </Link>
           {categories.map((c) => (
             <Link
@@ -37,6 +59,18 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Quick search tools (Ctrl+K)"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-foreground/20 bg-card px-3 text-xs font-medium text-foreground transition hover:border-foreground sm:px-3.5 sm:text-sm"
+          >
+            <Search className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">Quick Find</span>
+            <kbd className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground xl:inline">
+              ⌘K
+            </kbd>
+          </button>
           <Link
             to="/tools"
             className="hidden rounded-full border border-foreground/70 px-4 py-2 text-sm font-medium transition hover:bg-foreground hover:text-background sm:inline-block xl:px-5 xl:py-2.5 xl:text-base"
@@ -67,6 +101,14 @@ export function SiteHeader() {
           >
             <Grid className="h-5 w-5 shrink-0" aria-hidden /> All Tools
           </Link>
+          <Link
+            to="/workflows"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 rounded-xl px-3 py-3 text-base font-medium hover:bg-muted sm:text-lg"
+            activeProps={{ className: "bg-primary font-semibold" }}
+          >
+            <Workflow className="h-5 w-5 shrink-0" aria-hidden /> Multi-Step Workflows
+          </Link>
           {categories.map((c) => {
             const NavIcon = c.icon;
             return (
@@ -91,6 +133,7 @@ export function SiteHeader() {
           </Link>
         </nav>
       )}
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </header>
   );
 }
@@ -118,7 +161,7 @@ export function SiteFooter() {
           <h2 className="mt-6 text-[clamp(2rem,5vw,3.75rem)] font-bold leading-[1.06] tracking-tighter">
             Every tool you need. <span className="text-primary">One dock.</span>
           </h2>
-          <p className="mx-auto mt-5 max-w-xl text-base text-ink-foreground/60 sm:text-lg md:text-xl">
+          <p className="mx-auto mt-5 max-w-xl text-base text-ink-foreground/80 sm:text-lg md:text-xl">
             Stop juggling a dozen ad-filled sites — every essential utility lives in one clean dock.
           </p>
           <Link
@@ -127,7 +170,7 @@ export function SiteFooter() {
           >
             Start Docking — Free <ArrowRight className="h-5 w-5 shrink-0" />
           </Link>
-          <p className="mt-4 text-sm text-ink-foreground/40">No account. No upload. No catch.</p>
+          <p className="mt-4 text-sm text-ink-foreground/75">No account. No upload. No catch.</p>
         </div>
       </div>
 
@@ -169,33 +212,38 @@ export function SiteFooter() {
             </p>
           </div>
 
-          <div className="flex items-center gap-5 self-start md:pt-3">
+          <div className="flex items-center gap-3 self-start md:pt-3">
             <a
               href="https://www.facebook.com/share/1HTUVBiqz3/"
               target="_blank"
               rel="noreferrer"
               aria-label="IJM on Facebook"
-              className="text-foreground transition hover:text-primary"
+              className="rounded-xl p-2 text-foreground transition hover:bg-primary hover:text-primary-foreground"
             >
-              <Facebook className="h-8 w-8" />
+              <Facebook className="h-7 w-7" />
             </a>
             <a
               href="https://www.linkedin.com/in/iammdismail"
               target="_blank"
               rel="noreferrer"
               aria-label="Md Ismail on LinkedIn"
-              className="text-foreground transition hover:text-primary"
+              className="rounded-xl p-2 text-foreground transition hover:bg-primary hover:text-primary-foreground"
             >
-              <Linkedin className="h-8 w-8" />
+              <Linkedin className="h-7 w-7" />
             </a>
           </div>
         </div>
 
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 border-t px-4 py-6 text-sm text-muted-foreground sm:px-6 md:flex-row md:items-center md:px-10">
-          <span>© {new Date().getFullYear()} IJM. All rights reserved.</span>
+          <span suppressHydrationWarning>
+            © {new Date().getFullYear()} IJM. All rights reserved.
+          </span>
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
             <Link to="/tools" className="transition hover:text-foreground">
               All Tools
+            </Link>
+            <Link to="/workflows" className="transition hover:text-foreground">
+              Workflows
             </Link>
             {categories.map((c) => (
               <Link key={c.slug} to={`/${c.slug}`} className="transition hover:text-foreground">

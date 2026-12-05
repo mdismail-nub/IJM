@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Code2, Facebook, Linkedin, Lock, ShieldCheck, Stamp, Zap } from "lucide-react";
+import { buildCanonicalUrl } from "@/lib/site-url";
 import { categories, getAllTools } from "@/lib/tools";
 
 const TITLE = "About & Contact — IJM";
@@ -13,9 +14,9 @@ export const Route = createFileRoute("/about")({
       { name: "description", content: DESC },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESC },
-      { property: "og:url", content: "/about" },
+      { property: "og:url", content: buildCanonicalUrl("/about") },
     ],
-    links: [{ rel: "canonical", href: "/about" }],
+    links: [{ rel: "canonical", href: buildCanonicalUrl("/about") }],
   }),
   component: AboutPage,
 });

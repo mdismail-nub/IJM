@@ -17,6 +17,7 @@ import {
   calculateDocumentTotals,
   calculatePercentageChange,
   calculateTaxBreakdown,
+  clearSavedBusinessProfile,
   CURRENCY_OPTIONS,
   DEFAULT_BUSINESS_PROFILE,
   formatMoney,
@@ -187,6 +188,12 @@ function CommercialDocumentWorkspace({ kind }: { kind: "invoice" | "quotation" }
     setTimeout(() => setSavedProfileFeedback(false), 2200);
   };
 
+  const handleResetBusinessProfile = () => {
+    clearSavedBusinessProfile();
+    setBusiness(DEFAULT_BUSINESS_PROFILE);
+    setSavedProfileFeedback(false);
+  };
+
   const handleAddLineItem = () => {
     setItems((prev) => [
       ...prev,
@@ -283,6 +290,15 @@ function CommercialDocumentWorkspace({ kind }: { kind: "invoice" | "quotation" }
                 <BookmarkCheck className="h-3.5 w-3.5" aria-hidden /> Save Business Profile
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetBusinessProfile}
+            className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            title="Clear saved business profile from local browser storage"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Reset Profile
           </button>
 
           <button

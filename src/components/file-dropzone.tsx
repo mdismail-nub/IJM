@@ -1,6 +1,12 @@
 import { AlertCircle, ArrowDown, ArrowUp, FileText, Trash2, UploadCloud, X } from "lucide-react";
 import { useId, useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { formatBytes, validateFile, type FileValidationOptions } from "@/lib/file-utils";
+import {
+  formatBytes,
+  parseAcceptExtensions,
+  validateFile,
+  validateFileSignature,
+  type FileValidationOptions,
+} from "@/lib/file-utils";
 
 export interface FileDropzoneProps {
   label: string;
@@ -30,9 +36,21 @@ export function FileDropzone({
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleIncomingFiles = (incoming: FileList | null) => {
+  const handleIncomingFiles = async (incoming: FileList | null) => {
     if (!incoming || incoming.length === 0) return;
     setError(null);
+
+    const effectiveValidation: FileValidationOptions = {
+      ...validation,
+      ...(validation?.allowedExtensions
+        ? {}
+        : (() => {
+            const parsed = parseAcceptExtensions(accept);
+            return parsed.length > 0 && !accept?.includes("/*")
+              ? { allowedExtensions: parsed }
+              : {};
+          })()),
+    };
 
     const nextFiles: File[] = [];
     const errors: string[] = [];
@@ -40,12 +58,17 @@ export function FileDropzone({
     for (let i = 0; i < incoming.length; i++) {
       const f = incoming.item(i);
       if (!f) continue;
-      const check = validateFile(f, validation);
+      const check = validateFile(f, effectiveValidation);
       if (!check.valid) {
         if (check.error) errors.push(check.error);
-      } else {
-        nextFiles.push(f);
+        continue;
       }
+      const sigCheck = await validateFileSignature(f);
+      if (!sigCheck.valid) {
+        if (sigCheck.error) errors.push(sigCheck.error);
+        continue;
+      }
+      nextFiles.push(f);
     }
 
     if (errors.length > 0) {
@@ -63,7 +86,7 @@ export function FileDropzone({
   };
 
   const onInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    handleIncomingFiles(e.target.files);
+    void handleIncomingFiles(e.target.files);
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -83,7 +106,7 @@ export function FileDropzone({
     e.preventDefault();
     setIsDragging(false);
     if (disabled) return;
-    handleIncomingFiles(e.dataTransfer.files);
+    void handleIncomingFiles(e.dataTransfer.files);
   };
 
   const removeFileAt = (index: number) => {
