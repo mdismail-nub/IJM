@@ -1123,7 +1123,7 @@ SELECT id, name FROM tools WHERE status = 'tested';
 function MarkdownSuiteTool({ mode }: { mode: "md-to-html" | "html-to-md" | "editor" }) {
   const [input, setInput] = useState(() =>
     mode === "html-to-md"
-      ? `<h1>Release Notes</h1>\n<p>Built for <strong>fast local</strong> execution with <a href="https://ijm.app">IJM</a>.</p>\n<ul>\n  <li>Instant HTML to Markdown</li>\n  <li>Clean table conversion</li>\n</ul>`
+      ? `<h1>Release Notes</h1>\n<p>Built for <strong>fast local</strong> execution with <a href="https://ijmtools.vercel.app">IJM</a>.</p>\n<ul>\n  <li>Instant HTML to Markdown</li>\n  <li>Clean table conversion</li>\n</ul>`
       : SAMPLE_MARKDOWN_DOC,
   );
   const [wrapFullDoc, setWrapFullDoc] = useState(false);
@@ -1491,7 +1491,7 @@ function CitationGeneratorTool() {
   const [issue, setIssue] = useState("4");
   const [pages, setPages] = useState("210-228");
   const [doi, setDoi] = useState("10.1145/3600000.3600123");
-  const [url, setUrl] = useState("https://ijm.app/research/local-web-processing");
+  const [url, setUrl] = useState("https://ijmtools.vercel.app/research/local-web-processing");
   const [savedList, setSavedList] = useState<string[]>([]);
 
   const citation = generateFormattedCitation({
