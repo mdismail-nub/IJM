@@ -1564,7 +1564,7 @@ export const DATA_SUITE_TOOLS: EngineToolSpec[] = [
         key: "json",
         label: "Sample JSON",
         type: "textarea",
-        defaultValue: '{"id":1,"email":"user@ijm.app","active":true,"scores":[98,94]}',
+        defaultValue: '{"id":1,"email":"user@example.com","active":true,"scores":[98,94]}',
         rows: 4,
       },
       {
