@@ -82,6 +82,7 @@ export const BUSINESS_EXTRA_GUIDES_A: ToolGuideMap = {
     limitations: [
       "Assumes flat unit selling price and constant variable cost without volume discounts, stepped fixed overhead, or sales taxes.",
       "If variable cost meets or exceeds selling price, break-even is mathematically unreachable.",
+      "Treat results as planning estimates — real break-even depends on actual costs, prices, and sales volume, and this is not financial advice.",
     ],
     privacyNote: BIZ_PRIVACY,
   },
@@ -307,6 +308,7 @@ export const BUSINESS_EXTRA_GUIDES_A: ToolGuideMap = {
     limitations: [
       "IRR uses numerical root-finding and may have zero or multiple solutions when cash-flow signs flip more than once (unconventional projects).",
       "Assumes equal annual periods with Year 0 at t=0; informational corporate-finance model only.",
+      "Results are planning estimates from the cash flows you enter and are not investment advice.",
     ],
     privacyNote: BIZ_PRIVACY,
   },

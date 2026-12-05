@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, Compass } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { ToolShell } from "@/components/tool-shell";
@@ -129,53 +129,65 @@ function renderToolWorkspace(tool: Tool) {
 }
 
 export const Route = createFileRoute("/tools/$toolSlug")({
-  loader: ({ params }) => ({
-    guide: getToolGuide(params.toolSlug) ?? null,
-  }),
+  loader: ({ params }) => {
+    // Unknown slugs are real 404s, not a 200 "Tool Not Found" page: a soft
+    // 404 lets bad URLs linger in the index. Throwing notFound() renders
+    // ToolNotFoundComponent below and answers HTTP 404 on the server.
+    if (!getToolBySlug(params.toolSlug)) throw notFound();
+    return {
+      guide: getToolGuide(params.toolSlug) ?? null,
+    };
+  },
   head: ({ params }) => buildToolSeoHead(params.toolSlug),
   component: ToolDetailRoutePage,
+  notFoundComponent: ToolNotFoundComponent,
 });
+
+function ToolNotFoundComponent() {
+  const { toolSlug } = Route.useParams();
+  const totalTools = getImplementedTools().length;
+
+  return (
+    <main className="mx-auto max-w-4xl px-5 py-16 md:px-10">
+      <div className="rounded-[2rem] border bg-card p-8 text-center shadow-card sm:p-10">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          Tool Not Found
+        </p>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight">
+          We couldn&apos;t find a utility matching &ldquo;{toolSlug}&rdquo;
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+          Check the URL or browse all {totalTools} browser-first utilities across File, Data,
+          Business, Student, and Developer categories.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            to="/tools"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Compass className="h-4 w-4" />
+            Browse all tools
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full border bg-background px-5 py-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to home
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 function ToolDetailRoutePage() {
   const { toolSlug } = Route.useParams();
   const loaderData = Route.useLoaderData();
   const tool = getToolBySlug(toolSlug);
-  const totalTools = getImplementedTools().length;
-
-  if (!tool) {
-    return (
-      <main className="mx-auto max-w-4xl px-5 py-16 md:px-10">
-        <div className="rounded-[2rem] border bg-card p-8 text-center shadow-card sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Tool Not Found
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight">
-            We couldn&apos;t find a utility matching &ldquo;{toolSlug}&rdquo;
-          </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-            Check the URL or browse all {totalTools} browser-first utilities across File, Data,
-            Business, Student, and Developer categories.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link
-              to="/tools"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Compass className="h-4 w-4" />
-              Browse all tools
-            </Link>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 rounded-full border bg-background px-5 py-3 text-sm font-semibold text-foreground transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to home
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
-  }
+  // The loader throws notFound() for unknown slugs, so this is unreachable in
+  // practice; it only satisfies the type checker and guards direct renders.
+  if (!tool) throw notFound();
 
   const guide = loaderData?.guide ?? getToolGuide(tool.slug) ?? null;
 

@@ -118,6 +118,7 @@ export const CORE_BIZ_DEV_STUDENT_GUIDES: ToolGuideMap = {
     limitations: [
       "Calculates gross product margin only; payment processing fees, shipping, overhead, and taxes must be included in your Cost input if tracking net margin.",
       "Target margin must be strictly below 100% because 100% margin is mathematically unreachable when cost > 0.",
+      "Results are estimates from the figures you enter and are not financial advice.",
     ],
     privacyNote: LOCAL_PRIVACY,
   },

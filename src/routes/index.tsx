@@ -37,7 +37,7 @@ import {
 
 const TITLE = "IJM — Get More Done in Less Time";
 const DESC =
-  "All your essential online tools in one simple platform: PDFs, images, data cleaning, invoices, study & STEM calculators, and coding tools. Private, free, no account required.";
+  "549 free online tools for PDFs, images, data, invoices, study & STEM, and coding. Private, no account, no uploads — everything runs in your browser.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
