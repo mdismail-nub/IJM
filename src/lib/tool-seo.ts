@@ -27,12 +27,12 @@ export function trimAtWordBoundary(text: string, maxLength: number): string {
 
 export function buildToolSeoTitle(tool: Tool): string {
   const withSubcategory = tool.subcategory
-    ? `${tool.name} — Free Online ${tool.subcategory} | IJM`
-    : `${tool.name} — Free Browser Tool | IJM`;
-  if (withSubcategory.length <= 65) return withSubcategory;
-  const concise = `${tool.name} — Free Browser Tool | IJM`;
-  if (concise.length <= 65) return concise;
-  return `${tool.name} | IJM`;
+    ? `${tool.name} — Free Online ${tool.subcategory} | IJM Tools`
+    : `${tool.name} — Free Browser Tool | IJM Tools`;
+  if (withSubcategory.length <= 70) return withSubcategory;
+  const concise = `${tool.name} — Free Browser Tool | IJM Tools`;
+  if (concise.length <= 70) return concise;
+  return `${tool.name} | IJM Tools`;
 }
 
 export function buildToolSeoDescription(tool: Tool): string {
@@ -54,7 +54,7 @@ export function buildToolSeoHead(toolSlug: string) {
     // Unknown slugs are real 404s (the route loader throws notFound), so this
     // head intentionally carries no self-canonical and no og:url: an error
     // page must not claim the bad URL as its own canonical address.
-    const title = "Tool Not Found | IJM";
+    const title = "Tool Not Found | IJM Tools";
     const description = `Browse ${totalCount} browser-first online tools for files, text, data, business, students, and developers.`;
     return {
       meta: [
