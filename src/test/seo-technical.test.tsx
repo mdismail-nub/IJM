@@ -4,11 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { categoryHead } from "@/components/category-page";
 import { buildCanonicalUrl } from "@/lib/site-url";
-import {
-  buildToolSeoDescription,
-  buildToolSeoHead,
-  buildToolSeoTitle,
-} from "@/lib/tool-seo";
+import { buildToolSeoDescription, buildToolSeoHead, buildToolSeoTitle } from "@/lib/tool-seo";
 import { categories, getImplementedTools } from "@/lib/tools";
 import { Route as RootRoute } from "@/routes/__root";
 import { Route as HomeRoute } from "@/routes/index";
@@ -46,9 +42,7 @@ describe("Technical SEO — exhaustive registry checks", () => {
   });
 
   it("the sitemap URL set matches the live registry exactly (549 tools + 10 pages)", () => {
-    const toolUrls = getImplementedTools().map((t) =>
-      buildCanonicalUrl(`/tools/${t.slug}`),
-    );
+    const toolUrls = getImplementedTools().map((t) => buildCanonicalUrl(`/tools/${t.slug}`));
     const staticUrls = [
       "/",
       "/tools",
@@ -74,15 +68,19 @@ describe("Technical SEO — exhaustive registry checks", () => {
   });
 
   it("the root head emits a real og:image on the production origin", () => {
-    const head = (RootRoute as unknown as { options: { head: () => {
-      meta: { property?: string; name?: string; content?: string }[];
-    } } }).options.head();
+    const head = (
+      RootRoute as unknown as {
+        options: {
+          head: () => {
+            meta: { property?: string; name?: string; content?: string }[];
+          };
+        };
+      }
+    ).options.head();
     const byProperty = new Map(
       head.meta.filter((m) => m.property).map((m) => [m.property, m.content]),
     );
-    const byName = new Map(
-      head.meta.filter((m) => m.name).map((m) => [m.name, m.content]),
-    );
+    const byName = new Map(head.meta.filter((m) => m.name).map((m) => [m.name, m.content]));
     expect(byProperty.get("og:image")).toBe(`${PRODUCTION_ORIGIN}/og-image.jpg`);
     expect(byProperty.get("og:site_name")).toBe("IJM Tools");
     expect(byName.get("twitter:image")).toBe(`${PRODUCTION_ORIGIN}/og-image.jpg`);
@@ -91,9 +89,11 @@ describe("Technical SEO — exhaustive registry checks", () => {
   });
 
   it("unknown tool slugs throw notFound in the loader; known slugs load a guide", () => {
-    const loader = (ToolRoute as unknown as { options: { loader: (args: {
-      params: { toolSlug: string };
-    }) => unknown } }).options.loader;
+    const loader = (
+      ToolRoute as unknown as {
+        options: { loader: (args: { params: { toolSlug: string } }) => unknown };
+      }
+    ).options.loader;
     expect(() => loader({ params: { toolSlug: "nonexistent-tool-xyz" } })).toThrow();
     const loaded = loader({ params: { toolSlug: "merge-pdfs" } }) as {
       guide: unknown;
@@ -102,21 +102,31 @@ describe("Technical SEO — exhaustive registry checks", () => {
   });
 
   it("the homepage description fits in 160 characters", () => {
-    const head = (HomeRoute as unknown as { options: { head: () => {
-      meta: { name?: string; content?: string }[];
-    } } }).options.head();
+    const head = (
+      HomeRoute as unknown as {
+        options: {
+          head: () => {
+            meta: { name?: string; content?: string }[];
+          };
+        };
+      }
+    ).options.head();
     const description = head.meta.find((m) => m.name === "description")?.content as string;
     expect(description.length).toBeLessThanOrEqual(160);
   });
 
   it("the homepage title and WebSite schema name the site IJM Tools", () => {
-    const head = (HomeRoute as unknown as { options: { head: () => {
-      meta: Record<string, string>[];
-      scripts?: { type?: string; children?: string }[];
-    } } }).options.head();
-    const title = (
-      head.meta.find((m) => typeof m.title === "string") as { title: string }
-    ).title;
+    const head = (
+      HomeRoute as unknown as {
+        options: {
+          head: () => {
+            meta: Record<string, string>[];
+            scripts?: { type?: string; children?: string }[];
+          };
+        };
+      }
+    ).options.head();
+    const title = (head.meta.find((m) => typeof m.title === "string") as { title: string }).title;
     expect(title).toContain("IJM Tools");
     expect(title.length).toBeLessThanOrEqual(80);
     const schema = JSON.parse(head.scripts?.[0]?.children ?? "{}");
@@ -130,8 +140,7 @@ describe("Technical SEO — exhaustive registry checks", () => {
     expect(categories).toHaveLength(5);
     for (const cat of categories) {
       const head = categoryHead(cat);
-      const description = head.meta.find((m) => m.name === "description")
-        ?.content as string;
+      const description = head.meta.find((m) => m.name === "description")?.content as string;
       expect(description.length).toBeLessThanOrEqual(160);
     }
   });

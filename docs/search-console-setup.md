@@ -53,6 +53,7 @@ Pick one method. The HTML-tag method is the most reliable for this site:
    ```
 
    Full URL: `https://ijmtools.vercel.app/sitemap.xml`
+
 3. Submit. It should report **559 discovered URLs** (549 tool pages + 10
    index/category pages). If the count differs, something changed in the tool
    registry since this doc was written — the sitemap is generated from the

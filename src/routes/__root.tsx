@@ -94,7 +94,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image:height", content: "630" },
       {
         property: "og:image:alt",
-        content: "IJM Tools — Get More Done in Less Time. Free browser tools for files, data, business, students, and developers.",
+        content:
+          "IJM Tools — Get More Done in Less Time. Free browser tools for files, data, business, students, and developers.",
       },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: buildCanonicalUrl("/og-image.jpg") },
