@@ -380,12 +380,10 @@ function AllToolsAzIndex() {
 
   return (
     <section aria-label="All tools A to Z" className="mt-16 sm:mt-20">
-      <h2 className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold tracking-tight">
-        All tools A–Z
-      </h2>
+      <h2 className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold tracking-tight">All tools A–Z</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-        Every {sorted.length} IJM tool, listed alphabetically. Each one runs locally in your
-        browser with no file uploads.
+        Every {sorted.length} IJM tool, listed alphabetically. Each one runs locally in your browser
+        with no file uploads.
       </p>
       <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {[...groups.entries()].map(([letter, tools]) => (
