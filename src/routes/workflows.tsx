@@ -27,9 +27,9 @@ import {
 import { downloadBytes, downloadText } from "@/lib/file-utils";
 import { buildCanonicalUrl } from "@/lib/site-url";
 
-const TITLE = "Multi-Step Workflows — IJM";
+const TITLE = "Free Online Multi-Step Workflows — Chain Tools, No Uploads | IJM Tools";
 const DESC =
-  "Chain multiple browser-local IJM tools into instant multi-step pipelines: Image Optimization, CSV Hygiene, PDF Document Prep, and Text Publishing.";
+  "Chain multiple browser-local IJM Tools into instant multi-step pipelines: Image Optimization, CSV Hygiene, PDF Document Prep, and Text Publishing.";
 
 export const Route = createFileRoute("/workflows")({
   validateSearch: (search: Record<string, unknown>): { workflow?: WorkflowId } => {

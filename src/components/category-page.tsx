@@ -209,11 +209,32 @@ export function CategoryPage({ cat }: { cat: Category }) {
 }
 
 export const categoryHead = (cat: Category) => {
-  const title = `${cat.title} — IJM`;
+  // Keyword-first title with the live tool count: category pages are the
+  // landing pages for searches like "free online file tools".
+  const title = `${cat.tools.length} Free Online ${cat.title} — No Uploads | IJM Tools`;
   // Tagline + intro ran 219-228 chars; search snippets truncate past ~160,
   // so trim at a word boundary the same way tool descriptions are trimmed.
   const description = trimAtWordBoundary(`${cat.tagline} ${cat.intro}`, 160);
   const canonical = buildCanonicalUrl(`/${cat.slug}`);
+  const schema = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: title,
+        description,
+        url: canonical,
+        isPartOf: { "@type": "WebSite", name: "IJM Tools", url: buildCanonicalUrl("/") },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: buildCanonicalUrl("/") },
+          { "@type": "ListItem", position: 2, name: cat.label, item: canonical },
+        ],
+      },
+    ],
+  }).replace(/</g, "\\u003c");
   return {
     meta: [
       { title },
@@ -223,5 +244,6 @@ export const categoryHead = (cat: Category) => {
       { property: "og:url", content: canonical },
     ],
     links: [{ rel: "canonical", href: canonical }],
+    scripts: [{ type: "application/ld+json", children: schema }],
   };
 };

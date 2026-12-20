@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShieldCheck, Stamp } from "lucide-react";
 import { buildCanonicalUrl } from "@/lib/site-url";
 
-const TITLE = "Privacy Policy — IJM";
+const TITLE = "Privacy Policy — IJM Tools";
 const DESC =
   "IJM privacy policy: files and tool inputs run locally in your browser without server uploads. Learn what stays in local storage, external font requests, and lightweight route analytics.";
 

@@ -3,7 +3,7 @@ import { Code2, Facebook, Linkedin, Lock, ShieldCheck, Stamp, Zap } from "lucide
 import { buildCanonicalUrl } from "@/lib/site-url";
 import { categories, getAllTools } from "@/lib/tools";
 
-const TITLE = "About & Contact — IJM";
+const TITLE = "About & Contact — IJM Tools";
 const DESC =
   "Learn how IJM processes files and data locally in your browser without accounts or servers, and how to get in touch.";
 

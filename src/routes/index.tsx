@@ -45,6 +45,12 @@ const WEBSITE_SCHEMA = JSON.stringify({
   name: "IJM Tools",
   alternateName: "IJM",
   url: buildCanonicalUrl("/"),
+  publisher: {
+    "@type": "Organization",
+    name: "IJM Tools",
+    url: buildCanonicalUrl("/"),
+    logo: buildCanonicalUrl("/og-image.jpg"),
+  },
 }).replace(/</g, "\\u003c");
 
 export const Route = createFileRoute("/")({

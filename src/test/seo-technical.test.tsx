@@ -145,6 +145,21 @@ describe("Technical SEO — exhaustive registry checks", () => {
     }
   });
 
+  it("category titles carry the live count, keywords, and brand; schema is present", () => {
+    for (const cat of categories) {
+      const head = categoryHead(cat);
+      const title = (head.meta.find((m) => typeof m.title === "string") as { title: string })
+        .title;
+      expect(title).toContain(`${cat.tools.length} Free Online ${cat.title}`);
+      expect(title).toContain("IJM Tools");
+      expect(title.length).toBeLessThanOrEqual(80);
+      const schema = JSON.parse(head.scripts?.[0]?.children ?? "{}");
+      const types = (schema["@graph"] ?? []).map((n: { "@type": string }) => n["@type"]);
+      expect(types).toContain("CollectionPage");
+      expect(types).toContain("BreadcrumbList");
+    }
+  });
+
   it("the not-found head is noindex and carries no self-canonical or og:url", () => {
     const head = buildToolSeoHead("unknown-tool-123");
     expect(head.meta).toEqual(

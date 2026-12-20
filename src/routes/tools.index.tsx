@@ -11,22 +11,24 @@ import {
   type CategorySlug,
 } from "@/lib/tools";
 
-const TITLE = "All Tools Directory — IJM";
-const DESC =
-  "Browse and search every IJM tool across File Tools, Data Tools, Business Tools, Developer Tools, and Student Tools.";
 const PAGE_SIZE = 48;
 
 export const Route = createFileRoute("/tools/")({
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESC },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESC },
-      { property: "og:url", content: buildCanonicalUrl("/tools") },
-    ],
-    links: [{ rel: "canonical", href: buildCanonicalUrl("/tools") }],
-  }),
+  head: () => {
+    const total = getImplementedTools().length;
+    const title = `${total} Free Online Tools — PDF, Data, Business, Developer & Student | IJM Tools`;
+    const description = `Browse and search all ${total} free online tools: file, data, business, developer, and student tools that run in your browser with no uploads.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: buildCanonicalUrl("/tools") },
+      ],
+      links: [{ rel: "canonical", href: buildCanonicalUrl("/tools") }],
+    };
+  },
   component: AllToolsPage,
 });
 
